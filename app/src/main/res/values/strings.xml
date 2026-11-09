@@ -1,0 +1,234 @@
+<resources>
+    <string name="app_name">CICSTrack</string>
+    <string name="welcome_brand_title">CICSTrack</string>
+    <string name="welcome_badge_ojt">YOUR OJT COMPANION</string>
+    <string name="welcome_headline">Track. Verify. Grow.</string>
+    <string name="welcome_subtitle">A clearer path from your first day of training to your final hour of completion.</string>
+    <string name="welcome_cta_get_started">Get started  →</string>
+    <string name="welcome_footer_institution">MSU · Main Campus · CICS</string>
+    <string name="cd_msu_seal">Mindanao State University institutional seal</string>
+    <string name="cd_msu_campus">Mindanao State University Main Campus background</string>
+    <string name="cd_cap_icon">CICSTrack graduation cap emblem</string>
+
+    <!-- 02 / Monitor your OJT -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_continue">Continue  →</string>
+    <string name="monitor_ojt_badge">MONITOR YOUR OJT</string>
+    <string name="monitor_ojt_headline">Every hour counts.\nMake yours matter.</string>
+    <string name="monitor_ojt_subtitle">Monitor your OJT hours, keep your daily records organized, and stay on track toward completion.</string>
+    <string name="cd_monitor_ojt_illustration">OJT time tracking illustration</string>
+
+    <!-- 03 / Verified attendance -->
+    <string name="verified_attendance_badge">VERIFIED ATTENDANCE</string>
+    <string name="verified_attendance_headline">Show up.\nGet recognized.</string>
+    <string name="verified_attendance_subtitle">Verify your attendance, receive meaningful feedback, and build confidence throughout your internship.</string>
+    <string name="cd_verified_attendance_illustration">Attendance verification illustration</string>
+
+    <!-- 04 / Sign in -->
+    <string name="sign_in_welcome_back">Welcome back.</string>
+    <string name="sign_in_subtitle">Sign in to continue your OJT journey.</string>
+    <string name="sign_in_student_id_label">Student ID</string>
+    <string name="sign_in_student_id_placeholder">e.g. 22-12345</string>
+    <string name="sign_in_password_label">Password</string>
+    <string name="sign_in_password_placeholder">Enter your password</string>
+    <string name="sign_in_show_password">Show</string>
+    <string name="sign_in_hide_password">Hide</string>
+    <string name="sign_in_remember_me">Remember me</string>
+    <string name="sign_in_forgot_password">Forgot password?</string>
+    <string name="sign_in_cta">Sign in  →</string>
+    <string name="sign_in_footer_help">Need access? Contact your OJT coordinator.</string>
+    <string name="cd_mail_icon">Student ID icon</string>
+    <string name="cd_lock_icon">Password lock icon</string>
+
+    <!-- 05 / Student dashboard -->
+    <string name="dashboard_page_title">Your OJT, at a glance</string>
+    <string name="dashboard_greeting_date">TUESDAY, NOVEMBER 24</string>
+    <string name="dashboard_greeting_name">Good morning, Juan 👋</string>
+    <string name="dashboard_training_progress_label">YOUR TRAINING PROGRESS</string>
+    <string name="dashboard_hours_completed">120</string>
+    <string name="dashboard_hours_total">/ 480 hours</string>
+    <string name="dashboard_progress_summary">25% complete     ·     360 hours to go</string>
+    <string name="dashboard_checked_in_title">You’re checked in</string>
+    <string name="dashboard_time_in_label">Time in</string>
+    <string name="dashboard_time_in_value">8:02 AM</string>
+    <string name="dashboard_location_label">Location</string>
+    <string name="dashboard_location_value">Tech Solutions Inc.</string>
+    <string name="dashboard_view_attendance_cta">View attendance  →</string>
+    <string name="dashboard_quick_access_title">Quick access</string>
+    <string name="dashboard_ojt_progress_title">OJT progress</string>
+    <string name="dashboard_ojt_progress_subtitle">See milestones</string>
+    <string name="dashboard_my_company_title">My company</string>
+    <string name="dashboard_my_company_subtitle">Training details</string>
+    <string name="dashboard_recent_activity_title">✓  Attendance verified</string>
+    <string name="dashboard_recent_activity_subtitle">Your Nov 21 record has been approved.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_checked_in_clock">Checked in status clock</string>
+
+    <!-- 06 / Attendance -->
+    <string name="attendance_page_title">Attendance</string>
+    <string name="attendance_tab_this_month">This month</string>
+    <string name="attendance_tab_history">History</string>
+    <string name="attendance_calendar_month">November 2026</string>
+    <string name="attendance_calendar_nav">‹   ›</string>
+    <string name="attendance_present_count">18</string>
+    <string name="attendance_present_label">Present</string>
+    <string name="attendance_absent_count">0</string>
+    <string name="attendance_absent_label">Absent</string>
+    <string name="attendance_pending_count">2</string>
+    <string name="attendance_pending_label">Pending</string>
+    <string name="attendance_today_heading">Today · Nov 24</string>
+    <string name="attendance_time_out_label">Time out</string>
+    <string name="attendance_time_out_value">Not yet recorded</string>
+    <string name="attendance_location_verified">●  Location verified · Tech Solutions Inc.</string>
+    <string name="attendance_record_time_out_cta">Record time out  →</string>
+    <string name="cd_verified_shield">Verified attendance shield</string>
+
+    <!-- 11 / Reports -->
+    <string name="reports_page_title">Reports</string>
+    <string name="reports_tab_summary">Summary</string>
+    <string name="reports_tab_detailed_records">Detailed records</string>
+    <string name="reports_month_label">NOVEMBER 2026</string>
+    <string name="reports_hours_logged">120 hours logged</string>
+    <string name="reports_attendance_summary">18 days present · 0 absences</string>
+    <string name="reports_hours_by_week_title">Hours by week</string>
+    <string name="reports_week_1_hours">24h</string>
+    <string name="reports_week_1_label">Week 1</string>
+    <string name="reports_week_2_hours">32h</string>
+    <string name="reports_week_2_label">Week 2</string>
+    <string name="reports_week_3_hours">24h</string>
+    <string name="reports_week_3_label">Week 3</string>
+    <string name="reports_week_4_hours">40h</string>
+    <string name="reports_week_4_label">Week 4</string>
+    <string name="reports_on_track_label">YOU’RE ON TRACK</string>
+    <string name="reports_performance_score">92% performance score</string>
+    <string name="reports_performance_description">Strong attendance and consistent supervisor feedback. Keep it up!</string>
+    <string name="reports_download_cta">Download report</string>
+    <string name="reports_pdf_caption">PDF includes attendance, hours, and evaluations.</string>
+
+    <!-- 12 / Profile & settings -->
+    <string name="profile_page_title">Profile &amp; settings</string>
+    <string name="profile_student_name">Juan Dela Cruz</string>
+    <string name="profile_student_course_id">BS Information Technology · 22-12345</string>
+    <string name="profile_edit_cta">Edit profile</string>
+    <string name="profile_item_account_settings">Account settings</string>
+    <string name="profile_item_notifications">Notifications</string>
+    <string name="profile_item_notifications_status">On  ›</string>
+    <string name="profile_item_privacy_security">Privacy &amp; security</string>
+    <string name="profile_item_help_support">Help &amp; support</string>
+    <string name="profile_chevron">›</string>
+    <string name="profile_program_label">YOUR PROGRAM</string>
+    <string name="profile_program_college">College of Informatics and\nComputing Sciences</string>
+    <string name="profile_program_university">Mindanao State University</string>
+    <string name="profile_logout_cta">Log out</string>
+    <string name="profile_version_footer">CICSTrack · Version 1.0</string>
+    <string name="cd_student_portrait">Juan Dela Cruz portrait</string>
+
+    <!-- 09 / OJT progress -->
+    <string name="ojt_progress_page_title">OJT progress</string>
+    <string name="ojt_progress_percentage">25%</string>
+    <string name="ojt_progress_complete_label">COMPLETE</string>
+    <string name="ojt_progress_hours_title">120 / 480 hours</string>
+    <string name="ojt_progress_hours_subtitle">360 more hours to your next chapter.</string>
+    <string name="ojt_progress_completed_hours">120 hrs</string>
+    <string name="ojt_progress_completed_label">Completed</string>
+    <string name="ojt_progress_remaining_hours">360 hrs</string>
+    <string name="ojt_progress_remaining_label">Remaining</string>
+    <string name="ojt_progress_milestones_heading">Your milestones</string>
+    <string name="ojt_progress_milestone_1_title">First day, done</string>
+    <string name="ojt_progress_milestone_1_desc">Orientation &amp; placement complete</string>
+    <string name="ojt_progress_milestone_2_title">100-hour milestone</string>
+    <string name="ojt_progress_milestone_2_desc">A strong start to your training</string>
+    <string name="ojt_progress_milestone_3_title">Halfway there</string>
+    <string name="ojt_progress_milestone_3_desc">Next milestone · 240 hours</string>
+    <string name="ojt_progress_view_reports_cta">View training reports  →</string>
+    <string name="cd_back_button">Navigate back</string>
+    <string name="cd_ojt_progress_chart">25 percent OJT completion chart</string>
+
+    <!-- 10 / Host training establishment -->
+    <string name="hte_page_title">My training company</string>
+    <string name="hte_company_name">Tech Solutions Inc.</string>
+    <string name="hte_company_subtitle">Host Training Establishment</string>
+    <string name="hte_active_placement_title">Active training placement</string>
+    <string name="hte_active_placement_program">BS Information Technology\n480-hour OJT program</string>
+    <string name="hte_office_address_label">Office address</string>
+    <string name="hte_office_address_value">123 Business Avenue,\nIligan City</string>
+    <string name="hte_site_supervisor_label">Site supervisor</string>
+    <string name="hte_site_supervisor_value">Engr. Maria Santos</string>
+    <string name="hte_contact_number_label">Contact number</string>
+    <string name="hte_contact_number_value">+63 912 345 6789</string>
+    <string name="hte_view_supervisor_cta">View supervisor profile  →</string>
+    <string name="cd_hte_campus_photo">Tech Solutions Inc. training establishment building</string>
+
+    <!-- Attendance / History -->
+    <string name="attendance_history_month">October 2026</string>
+    <string name="attendance_history_prev_month">‹</string>
+    <string name="attendance_history_next_month">›</string>
+    <string name="attendance_history_present_total">22</string>
+    <string name="attendance_history_absent_total">0</string>
+    <string name="attendance_history_rate_total">100%</string>
+    <string name="attendance_history_rate_label">Attendance</string>
+    <string name="attendance_history_records_title">Daily records</string>
+    <string name="attendance_history_records_count">22 days</string>
+    <string name="attendance_history_status_present">Present</string>
+    <string name="attendance_history_day_1_date">Fri, Oct 30</string>
+    <string name="attendance_history_day_1_in">In  8:01 AM</string>
+    <string name="attendance_history_day_1_out">Out  5:04 PM</string>
+    <string name="attendance_history_day_2_date">Thu, Oct 29</string>
+    <string name="attendance_history_day_2_in">In  7:58 AM</string>
+    <string name="attendance_history_day_2_out">Out  5:02 PM</string>
+    <string name="attendance_history_day_3_date">Wed, Oct 28</string>
+    <string name="attendance_history_day_3_in">In  8:00 AM</string>
+    <string name="attendance_history_day_3_out">Out  5:06 PM</string>
+    <string name="attendance_history_day_4_date">Tue, Oct 27</string>
+    <string name="attendance_history_day_4_in">In  8:03 AM</string>
+    <string name="attendance_history_day_4_out">Out  5:03 PM</string>
+    <string name="attendance_history_day_5_date">Mon, Oct 26</string>
+    <string name="attendance_history_day_5_in">In  7:56 AM</string>
+    <string name="attendance_history_day_5_out">Out  5:01 PM</string>
+
+    <!-- 12 / Detailed records -->
+    <string name="reports_detailed_change_month">Change</string>
+    <string name="reports_detailed_records_count">18 records</string>
+    <string name="reports_detailed_card_title">Attendance records</string>
+    <string name="reports_detailed_all_present_badge">All present</string>
+    <string name="reports_detailed_entry_1_date">Nov 27, 2026</string>
+    <string name="reports_detailed_entry_2_date">Nov 26, 2026</string>
+    <string name="reports_detailed_entry_3_date">Nov 25, 2026</string>
+    <string name="reports_detailed_entry_4_date">Nov 24, 2026</string>
+    <string name="reports_detailed_entry_hours">8h 00m</string>
+    <string name="reports_detailed_entry_shift">8:00 AM – 5:00 PM · 1h break</string>
+    <string name="reports_detailed_pagination_info">1–4 of 18 records</string>
+    <string name="reports_detailed_next_records">Next records</string>
+    <string name="reports_detailed_download_cta">Download records</string>
+
+    <!-- Notifications -->
+    <string name="notifications_page_title">Notifications</string>
+    <string name="notifications_new_count">3 new</string>
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_unread">Unread (3)</string>
+    <string name="notifications_section_today">Today</string>
+    <string name="notifications_mark_all_read">Mark all as read</string>
+    <string name="notifications_item_1_title">Time in recorded</string>
+    <string name="notifications_item_1_body">Your attendance was recorded at 8:02 AM.</string>
+    <string name="notifications_item_1_time">Nov 24 · 8:02 AM</string>
+    <string name="notifications_item_2_title">Attendance verified</string>
+    <string name="notifications_item_2_body">Your Nov 23 record has been approved by your supervisor.</string>
+    <string name="notifications_item_2_time">Nov 24 · 7:45 AM</string>
+    <string name="notifications_item_3_title">Weekly report reminder</string>
+    <string name="notifications_item_3_body">Submit your OJT report before Friday.</string>
+    <string name="notifications_item_3_time">Nov 24 · 7:00 AM</string>
+    <string name="notifications_section_earlier">Earlier</string>
+    <string name="notifications_item_4_title">Evaluation available</string>
+    <string name="notifications_item_4_body">Your supervisor has shared a new evaluation. View your feedback.</string>
+    <string name="notifications_item_4_time">Nov 23 · 3:30 PM</string>
+
+    <!-- Empty / In Progress State -->
+    <string name="empty_screen_badge">IN PROGRESS</string>
+    <string name="empty_screen_title">Screen in Progress</string>
+    <string name="empty_screen_subtitle">This screen is currently being built step by step and will be available soon.</string>
+    <string name="empty_screen_back_to_welcome">Go Back</string>
+</resources>
