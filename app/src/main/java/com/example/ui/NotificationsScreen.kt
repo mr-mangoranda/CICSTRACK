@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.StudentNotificationItem
+import com.example.data.local.NotificationSections
+import com.example.data.local.NotificationTargets
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardSoftBlueSurface
 import com.example.ui.theme.DashboardTextPrimary
@@ -61,19 +63,30 @@ import com.example.ui.theme.PureWhite
 
 /**
  * Notifications Screen
- * Matches the Figma CSS specification and visual mockup.
- * Clicking the back button returns directly to the Student Dashboard screen.
+ * Persistent local notification feed with All / Unread filter, persistent Mark all read,
+ * and tap-to-navigate deep linking directly into Attendance, Reports, OJT Progress, or HTE.
  */
 @Composable
 fun NotificationsScreen(
+  notifications: List<StudentNotificationItem> = emptyList(),
+  onNotificationClick: (StudentNotificationItem) -> Unit = {},
+  onMarkAllRead: () -> Unit = {},
   onBackToStudentDashboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBackToStudentDashboard)
 
   val scrollState = rememberScrollState()
-  var selectedFilterTab by rememberSaveable { mutableIntStateOf(0) } // 0 = All, 1 = Unread (3)
-  var allMarkedRead by rememberSaveable { mutableStateOf(false) }
+  var selectedFilterTab by rememberSaveable { mutableIntStateOf(0) } // 0 = All, 1 = Unread
+
+  val unreadCount = notifications.count { !it.isRead }
+  val visibleItems = if (selectedFilterTab == 1) {
+    notifications.filter { !it.isRead }
+  } else {
+    notifications
+  }
+  val todayItems = visibleItems.filter { it.sectionGroup == NotificationSections.TODAY }
+  val earlierItems = visibleItems.filter { it.sectionGroup != NotificationSections.TODAY }
 
   BoxWithConstraints(
     modifier = modifier
@@ -107,7 +120,7 @@ fun NotificationsScreen(
             .widthIn(max = 342.dp),
           verticalArrangement = Arrangement.spacedBy(sectionGapDp),
         ) {
-          // 0. Page header (width: 342px; height: 34px; justify-content: space-between; align-items: center)
+          // 0. Page header
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -122,8 +135,8 @@ fun NotificationsScreen(
             ) {
               Box(
                 modifier = Modifier
-                  .size(26.dp)
-                  .clip(RoundedCornerShape(8.dp))
+                  .size(48.dp)
+                  .clip(RoundedCornerShape(10.dp))
                   .clickable(onClick = onBackToStudentDashboard)
                   .testTag("notifications_back_button"),
                 contentAlignment = Alignment.CenterStart,
@@ -146,9 +159,9 @@ fun NotificationsScreen(
               )
             }
 
-            if (!allMarkedRead) {
+            if (unreadCount > 0) {
               Text(
-                text = stringResource(id = R.string.notifications_new_count),
+                text = "$unreadCount new",
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -161,7 +174,7 @@ fun NotificationsScreen(
             }
           }
 
-          // 1. Notification filters (width: 342px; height: 44px; padding: 4px; background: #E8EFFF; border-radius: 12px)
+          // 1. Notification filters
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -172,7 +185,6 @@ fun NotificationsScreen(
               .testTag("notifications_filter_tabs"),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            // All tab
             val isAllSelected = selectedFilterTab == 0
             Box(
               modifier = Modifier
@@ -197,7 +209,6 @@ fun NotificationsScreen(
               )
             }
 
-            // Unread (3) tab
             val isUnreadSelected = selectedFilterTab == 1
             Box(
               modifier = Modifier
@@ -210,7 +221,7 @@ fun NotificationsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Text(
-                text = stringResource(id = R.string.notifications_filter_unread),
+                text = "Unread ($unreadCount)",
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -223,107 +234,154 @@ fun NotificationsScreen(
             }
           }
 
-          // 2. Today notifications (width: 342px; gap: 10px)
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("notifications_today_section"),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            // Today actions header (height: 20px; justify-content: space-between)
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 20.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Text(
-                text = stringResource(id = R.string.notifications_section_today),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.SemiBold,
-                  fontSize = 14.sp,
-                  lineHeight = 20.sp,
-                ),
-                color = DashboardTextPrimary,
-              )
-
-              Text(
-                text = stringResource(id = R.string.notifications_mark_all_read),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.Medium,
-                  fontSize = 11.sp,
-                  lineHeight = 17.sp,
-                ),
-                color = OnboardingBrandBlue,
-                modifier = Modifier
-                  .clip(RoundedCornerShape(6.dp))
-                  .clickable { allMarkedRead = true }
-                  .testTag("notifications_mark_all_read_button"),
-              )
-            }
-
-            // Item 1: Time in recorded (minHeight: 91px)
-            NotificationCardItem(
-              title = stringResource(id = R.string.notifications_item_1_title),
-              body = stringResource(id = R.string.notifications_item_1_body),
-              timestamp = stringResource(id = R.string.notifications_item_1_time),
-              showUnreadDot = !allMarkedRead,
-              minHeightDp = 91,
-              modifier = Modifier.testTag("notification_item_1"),
-            )
-
-            // Item 2: Attendance verified (minHeight: 109px)
-            NotificationCardItem(
-              title = stringResource(id = R.string.notifications_item_2_title),
-              body = stringResource(id = R.string.notifications_item_2_body),
-              timestamp = stringResource(id = R.string.notifications_item_2_time),
-              showUnreadDot = !allMarkedRead,
-              minHeightDp = 109,
-              modifier = Modifier.testTag("notification_item_2"),
-            )
-
-            // Item 3: Weekly report reminder (minHeight: 91px)
-            NotificationCardItem(
-              title = stringResource(id = R.string.notifications_item_3_title),
-              body = stringResource(id = R.string.notifications_item_3_body),
-              timestamp = stringResource(id = R.string.notifications_item_3_time),
-              showUnreadDot = !allMarkedRead,
-              minHeightDp = 91,
-              modifier = Modifier.testTag("notification_item_3"),
-            )
-          }
-
-          // 3. Earlier notifications (shown in All tab; width: 342px; gap: 10px)
-          if (selectedFilterTab == 0) {
+          if (visibleItems.isEmpty()) {
+            // Clean empty state
             Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .testTag("notifications_earlier_section"),
-              verticalArrangement = Arrangement.spacedBy(10.dp),
+                .clip(RoundedCornerShape(20.dp))
+                .background(PureWhite)
+                .padding(horizontal = 20.dp, vertical = 28.dp)
+                .testTag("notifications_empty_state"),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+              Box(
+                modifier = Modifier
+                  .size(44.dp)
+                  .clip(RoundedCornerShape(14.dp))
+                  .background(DashboardSoftBlueSurface),
+                contentAlignment = Alignment.Center,
+              ) {
+                NotificationBellIcon(modifier = Modifier.size(22.dp))
+              }
               Text(
-                text = stringResource(id = R.string.notifications_section_earlier),
+                text = stringResource(
+                  id = if (selectedFilterTab == 1) {
+                    R.string.notifications_empty_unread
+                  } else {
+                    R.string.notifications_empty_all
+                  }
+                ),
                 style = TextStyle(
                   fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.SemiBold,
-                  fontSize = 14.sp,
-                  lineHeight = 20.sp,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 13.sp,
+                  lineHeight = 19.sp,
+                  textAlign = TextAlign.Center,
                 ),
-                color = DashboardTextPrimary,
+                color = DashboardTextSecondary,
               )
+            }
+          } else {
+            // 2. Today notifications
+            if (todayItems.isNotEmpty()) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("notifications_today_section"),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 24.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = stringResource(id = R.string.notifications_section_today),
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.SemiBold,
+                      fontSize = 14.sp,
+                      lineHeight = 20.sp,
+                    ),
+                    color = DashboardTextPrimary,
+                  )
 
-              // Item 4: Evaluation available (minHeight: 109px, read)
-              NotificationCardItem(
-                title = stringResource(id = R.string.notifications_item_4_title),
-                body = stringResource(id = R.string.notifications_item_4_body),
-                timestamp = stringResource(id = R.string.notifications_item_4_time),
-                showUnreadDot = false,
-                minHeightDp = 109,
-                modifier = Modifier.testTag("notification_item_4"),
-              )
+                  if (unreadCount > 0) {
+                    Text(
+                      text = stringResource(id = R.string.notifications_mark_all_read),
+                      style = TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        lineHeight = 17.sp,
+                      ),
+                      color = OnboardingBrandBlue,
+                      modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onMarkAllRead)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .testTag("notifications_mark_all_read_button"),
+                    )
+                  }
+                }
+
+                todayItems.forEach { item ->
+                  NotificationCardItem(
+                    item = item,
+                    onClick = { onNotificationClick(item) },
+                    modifier = Modifier.testTag("notification_item_${item.id}"),
+                  )
+                }
+              }
+            }
+
+            // 3. Earlier notifications
+            if (earlierItems.isNotEmpty()) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("notifications_earlier_section"),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 24.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = stringResource(id = R.string.notifications_section_earlier),
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.SemiBold,
+                      fontSize = 14.sp,
+                      lineHeight = 20.sp,
+                    ),
+                    color = DashboardTextPrimary,
+                  )
+
+                  if (todayItems.isEmpty() && unreadCount > 0) {
+                    Text(
+                      text = stringResource(id = R.string.notifications_mark_all_read),
+                      style = TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        lineHeight = 17.sp,
+                      ),
+                      color = OnboardingBrandBlue,
+                      modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onMarkAllRead)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .testTag("notifications_mark_all_read_button"),
+                    )
+                  }
+                }
+
+                earlierItems.forEach { item ->
+                  NotificationCardItem(
+                    item = item,
+                    onClick = { onNotificationClick(item) },
+                    modifier = Modifier.testTag("notification_item_${item.id}"),
+                  )
+                }
+              }
             }
           }
         }
@@ -334,24 +392,29 @@ fun NotificationsScreen(
 
 @Composable
 private fun NotificationCardItem(
-  title: String,
-  body: String,
-  timestamp: String,
-  showUnreadDot: Boolean,
-  minHeightDp: Int,
+  item: StudentNotificationItem,
+  onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val actionDestinationLabel = when (item.targetRoute) {
+    NotificationTargets.REPORTS -> "Open Reports →"
+    NotificationTargets.OJT_PROGRESS -> "Open OJT Progress →"
+    NotificationTargets.HTE -> "Open Company →"
+    else -> "Open Attendance →"
+  }
+
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = minHeightDp.dp)
+      .heightIn(min = 91.dp)
       .clip(RoundedCornerShape(18.dp))
       .background(PureWhite)
+      .clickable(onClick = onClick)
       .padding(horizontal = 14.dp, vertical = 15.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.Top,
   ) {
-    // Notification icon tile (38px x 38px; padding: 8px; background: #E8EFFF; border-radius: 12px)
+    // Notification icon tile
     Box(
       modifier = Modifier
         .size(38.dp)
@@ -363,13 +426,13 @@ private fun NotificationCardItem(
       NotificationBellIcon(modifier = Modifier.size(22.dp))
     }
 
-    // Update details (gap: 4px)
+    // Update details
     Column(
       modifier = Modifier.weight(1f),
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       Text(
-        text = title,
+        text = item.title,
         style = TextStyle(
           fontFamily = InterFontFamily,
           fontWeight = FontWeight.SemiBold,
@@ -380,7 +443,7 @@ private fun NotificationCardItem(
       )
 
       Text(
-        text = body,
+        text = item.body,
         style = TextStyle(
           fontFamily = InterFontFamily,
           fontWeight = FontWeight.Normal,
@@ -390,23 +453,41 @@ private fun NotificationCardItem(
         color = DashboardTextSecondary,
       )
 
-      Text(
-        text = timestamp,
-        style = TextStyle(
-          fontFamily = InterFontFamily,
-          fontWeight = FontWeight.Medium,
-          fontSize = 10.sp,
-          lineHeight = 16.sp,
-        ),
-        color = DashboardTextSecondary,
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = item.timestampLabel,
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.sp,
+            lineHeight = 16.sp,
+          ),
+          color = DashboardTextSecondary,
+        )
+
+        Text(
+          text = actionDestinationLabel,
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.sp,
+            lineHeight = 16.sp,
+          ),
+          color = OnboardingBrandBlue,
+        )
+      }
     }
 
-    // Unread indicator (6px x 6px blue dot)
-    if (showUnreadDot) {
+    // Unread indicator dot
+    if (!item.isRead) {
       Box(
         modifier = Modifier
-          .size(6.dp)
+          .padding(top = 4.dp)
+          .size(7.dp)
           .clip(CircleShape)
           .background(OnboardingBrandBlue)
       )
@@ -460,6 +541,26 @@ private fun NotificationBellIcon(
 private fun NotificationsScreenPreview() {
   MyApplicationTheme {
     NotificationsScreen(
+      notifications = listOf(
+        StudentNotificationItem(
+          id = 1L,
+          title = "Attendance verified",
+          body = "Your site supervisor verified your OJT shift and credited 8 hours.",
+          timestampLabel = "Today · 5:02 PM",
+          sectionGroup = NotificationSections.TODAY,
+          targetRoute = NotificationTargets.ATTENDANCE,
+          isRead = false,
+        ),
+        StudentNotificationItem(
+          id = 2L,
+          title = "Monthly report ready",
+          body = "Preview your monthly summary and detailed DTR records.",
+          timestampLabel = "Earlier",
+          sectionGroup = NotificationSections.EARLIER,
+          targetRoute = NotificationTargets.REPORTS,
+          isRead = true,
+        ),
+      ),
       onBackToStudentDashboard = {},
     )
   }

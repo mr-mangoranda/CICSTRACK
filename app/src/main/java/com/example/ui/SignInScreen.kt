@@ -68,6 +68,7 @@ import com.example.ui.theme.OnboardingBrandDark
 import com.example.ui.theme.OnboardingStatusDark
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SignInCheckboxBorder
+import com.example.ui.theme.SignInErrorRed
 import com.example.ui.theme.SignInHeroTintBottom
 import com.example.ui.theme.SignInHeroTintMiddle
 import com.example.ui.theme.SignInHeroTintTop
@@ -79,20 +80,32 @@ import com.example.ui.theme.SignInTileShadow
 /**
  * 04 / Sign in Screen
  * Built to match the Figma specification (390x844 reference frame with 246px top hero and 342x736 Screen body at top: 64px).
+ * Supports both Student (Student ID + Password) and Site Supervisor (Email + Password) sign-in.
  */
 @Composable
 fun SignInScreen(
-  onSignInClick: () -> Unit,
-  onForgotPasswordClick: () -> Unit,
+  onSignInClick: (
+    identifier: String,
+    password: String,
+    onResult: (Boolean, String?) -> Unit,
+  ) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBackClick)
 
-  var studentId by rememberSaveable { mutableStateOf("") }
+  var studentIdOrEmail by rememberSaveable { mutableStateOf("") }
   var password by rememberSaveable { mutableStateOf("") }
   var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
   var rememberMe by rememberSaveable { mutableStateOf(false) }
+  var isSupervisorEmailMode by rememberSaveable { mutableStateOf(false) }
+  var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+  var showForgotDialog by rememberSaveable { mutableStateOf(false) }
+  val showError = errorMessage != null
+
+  val showEmailLabel = isSupervisorEmailMode ||
+    studentIdOrEmail.contains("@") ||
+    studentIdOrEmail.any { it.isLetter() }
 
   BoxWithConstraints(
     modifier = modifier
@@ -235,25 +248,55 @@ fun SignInScreen(
             .testTag("sign_in_subtitle_text"),
         )
 
-        // Student ID section (width: 342px; height: 84px; left: 0px; top: 388px; gap: 8px)
+        // Student ID / Email section (width: 342px; height: 84px; left: 0px; top: 388px; gap: 8px)
         Column(
           modifier = Modifier
             .fillMaxWidth()
             .offset(y = (screenBodyTopDp + 388f * vScale).dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text(
-            text = stringResource(id = R.string.sign_in_student_id_label),
-            style = TextStyle(
-              fontFamily = InterFontFamily,
-              fontWeight = FontWeight.Medium,
-              fontSize = 14.sp,
-              lineHeight = 20.sp,
-            ),
-            color = OnboardingBrandDark,
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = stringResource(
+                id = if (showEmailLabel) R.string.sign_in_email_label else R.string.sign_in_student_id_label
+              ),
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+              ),
+              color = OnboardingBrandDark,
+              modifier = Modifier.testTag("sign_in_identifier_label"),
+            )
 
-          // Student ID input: width: 342px; height: 56px; padding: 14px 16px; gap: 12px
+            Text(
+              text = stringResource(
+                id = if (showEmailLabel) R.string.sign_in_switch_to_student else R.string.sign_in_switch_to_supervisor
+              ),
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+              ),
+              color = OnboardingBrandBlue,
+              modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable {
+                  isSupervisorEmailMode = !showEmailLabel
+                  errorMessage = null
+                }
+                .padding(horizontal = 2.dp, vertical = 2.dp)
+                .testTag("sign_in_role_mode_toggle"),
+            )
+          }
+
+          // Student ID / Email input: width: 342px; height: 56px; padding: 14px 16px; gap: 12px
           // background: #F7F9FD; border: 1px solid #D7E1F0; border-radius: 12px
           Row(
             modifier = Modifier
@@ -261,7 +304,11 @@ fun SignInScreen(
               .height(56.dp)
               .clip(RoundedCornerShape(12.dp))
               .background(SignInInputBg)
-              .border(width = 1.dp, color = SignInInputBorder, shape = RoundedCornerShape(12.dp))
+              .border(
+                width = 1.dp,
+                color = if (showError) SignInErrorRed else SignInInputBorder,
+                shape = RoundedCornerShape(12.dp),
+              )
               .padding(horizontal = 16.dp, vertical = 14.dp)
               .testTag("student_id_input"),
             verticalAlignment = Alignment.CenterVertically,
@@ -274,8 +321,11 @@ fun SignInScreen(
             Spacer(modifier = Modifier.width(12.dp))
 
             BasicTextField(
-              value = studentId,
-              onValueChange = { studentId = it },
+              value = studentIdOrEmail,
+              onValueChange = {
+                studentIdOrEmail = it
+                errorMessage = null
+              },
               singleLine = true,
               textStyle = TextStyle(
                 fontFamily = InterFontFamily,
@@ -285,12 +335,16 @@ fun SignInScreen(
                 color = OnboardingBrandDark,
               ),
               cursorBrush = SolidColor(OnboardingBrandBlue),
-              modifier = Modifier.weight(1f),
+              modifier = Modifier
+                .weight(1f)
+                .testTag("student_id_text_field"),
               decorationBox = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                  if (studentId.isEmpty()) {
+                  if (studentIdOrEmail.isEmpty()) {
                     Text(
-                      text = stringResource(id = R.string.sign_in_student_id_placeholder),
+                      text = stringResource(
+                        id = if (showEmailLabel) R.string.sign_in_email_placeholder else R.string.sign_in_student_id_placeholder
+                      ),
                       style = TextStyle(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Normal,
@@ -333,7 +387,11 @@ fun SignInScreen(
               .height(56.dp)
               .clip(RoundedCornerShape(12.dp))
               .background(SignInInputBg)
-              .border(width = 1.dp, color = SignInInputBorder, shape = RoundedCornerShape(12.dp))
+              .border(
+                width = 1.dp,
+                color = if (showError) SignInErrorRed else SignInInputBorder,
+                shape = RoundedCornerShape(12.dp),
+              )
               .padding(horizontal = 16.dp, vertical = 14.dp)
               .testTag("password_input"),
             verticalAlignment = Alignment.CenterVertically,
@@ -347,7 +405,10 @@ fun SignInScreen(
 
             BasicTextField(
               value = password,
-              onValueChange = { password = it },
+              onValueChange = {
+                password = it
+                errorMessage = null
+              },
               singleLine = true,
               visualTransformation = if (isPasswordVisible) {
                 VisualTransformation.None
@@ -362,7 +423,9 @@ fun SignInScreen(
                 color = OnboardingBrandDark,
               ),
               cursorBrush = SolidColor(OnboardingBrandBlue),
-              modifier = Modifier.weight(1f),
+              modifier = Modifier
+                .weight(1f)
+                .testTag("password_text_field"),
               decorationBox = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                   if (password.isEmpty()) {
@@ -465,7 +528,7 @@ fun SignInScreen(
             color = OnboardingBrandBlue,
             modifier = Modifier
               .clip(RoundedCornerShape(4.dp))
-              .clickable(onClick = onForgotPasswordClick)
+              .clickable { showForgotDialog = true }
               .padding(vertical = 4.dp)
               .testTag("forgot_password_button"),
           )
@@ -474,7 +537,11 @@ fun SignInScreen(
         // Sign in  → button (width: 342px; height: 56px; left: 0px; top: 636px)
         // background: #245FF2; box-shadow: 0px 4px 12px rgba(36, 95, 242, 0.16); border-radius: 12px
         Button(
-          onClick = onSignInClick,
+          onClick = {
+            onSignInClick(studentIdOrEmail, password) { success, message ->
+              errorMessage = if (success) null else (message ?: "Invalid credentials.")
+            }
+          },
           shape = RoundedCornerShape(12.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = OnboardingBrandBlue,
@@ -511,28 +578,53 @@ fun SignInScreen(
           )
         }
 
-        // Need access? Contact your OJT coordinator. (width: 318px; height: 32px; left: 12px; top: 714px)
-        // font-weight: 500; font-size: 12px; line-height: 18px; text-align: center; color: #5D6D87
-        Text(
-          text = stringResource(id = R.string.sign_in_footer_help),
-          style = TextStyle(
-            fontFamily = InterFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
-            textAlign = TextAlign.Center,
-          ),
-          color = OnboardingBodyGray,
-          modifier = Modifier
-            .align(Alignment.TopCenter)
-            .offset(y = (screenBodyTopDp + 714f * vScale).dp)
-            .width(318.dp)
-            .testTag("sign_in_footer_text"),
-        )
+        // Validation error or footer help (top: 702px / 714px)
+        if (showError) {
+          Text(
+            text = errorMessage ?: stringResource(id = R.string.sign_in_error_invalid_credentials),
+            style = TextStyle(
+              fontFamily = InterFontFamily,
+              fontWeight = FontWeight.Medium,
+              fontSize = 11.sp,
+              lineHeight = 16.sp,
+              textAlign = TextAlign.Center,
+            ),
+            color = SignInErrorRed,
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .offset(y = (screenBodyTopDp + 700f * vScale).dp)
+              .fillMaxWidth()
+              .testTag("sign_in_error_text"),
+          )
+        } else {
+          // Need access? Contact your OJT coordinator. (width: 318px; height: 32px; left: 12px; top: 714px)
+          // font-weight: 500; font-size: 12px; line-height: 18px; text-align: center; color: #5D6D87
+          Text(
+            text = stringResource(id = R.string.sign_in_footer_help),
+            style = TextStyle(
+              fontFamily = InterFontFamily,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.sp,
+              lineHeight = 18.sp,
+              textAlign = TextAlign.Center,
+            ),
+            color = OnboardingBodyGray,
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .offset(y = (screenBodyTopDp + 714f * vScale).dp)
+              .width(318.dp)
+              .testTag("sign_in_footer_text"),
+          )
+        }
       }
+    }
+
+    if (showForgotDialog) {
+      ForgotPasswordInfoDialog(onDismiss = { showForgotDialog = false })
     }
   }
 }
+
 
 /**
  * 56dp graduation cap vector icon inside the 88dp floating tile (border: 3.15dp solid #245FF2).
@@ -705,9 +797,9 @@ private fun LockVectorIcon(
 private fun SignInScreenPreview() {
   MyApplicationTheme {
     SignInScreen(
-      onSignInClick = {},
-      onForgotPasswordClick = {},
+      onSignInClick = { _, _, onResult -> onResult(true, null) },
       onBackClick = {},
     )
   }
 }
+

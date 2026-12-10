@@ -63,6 +63,7 @@
     <string name="dashboard_recent_activity_subtitle">Your Nov 21 record has been approved.</string>
     <string name="nav_home">Home</string>
     <string name="nav_attendance">Attendance</string>
+    <string name="nav_accounts">Accounts</string>
     <string name="nav_reports">Reports</string>
     <string name="nav_profile">Profile</string>
     <string name="cd_notifications">Notifications</string>
@@ -231,4 +232,708 @@
     <string name="empty_screen_title">Screen in Progress</string>
     <string name="empty_screen_subtitle">This screen is currently being built step by step and will be available soon.</string>
     <string name="empty_screen_back_to_welcome">Go Back</string>
+
+    <!-- Site Supervisor & OJT Coordinator Sign-in & Dummy Account Validation -->
+    <string name="sign_in_email_label">Email</string>
+    <string name="sign_in_email_placeholder">e.g. coordinator@gmail.com</string>
+    <string name="sign_in_switch_to_supervisor">Supervisor / Coordinator? Use email</string>
+    <string name="sign_in_switch_to_student">Student? Use Student ID</string>
+    <string name="sign_in_error_invalid_credentials">Invalid credentials. Try Student (202435917 / student123), Supervisor (supervisor@gmail.com / supervisor123), or Coordinator (coordinator@gmail.com / coordinator123).</string>
+
+    <!-- SS 03 / Dashboard (Site Supervisor) -->
+    <string name="ss_dashboard_page_title">Your team, at a glance</string>
+    <string name="ss_dashboard_date">MONDAY, NOVEMBER 23</string>
+    <string name="ss_dashboard_greeting">Good morning, Maria</string>
+    <string name="ss_dashboard_company_label">TECH SOLUTIONS INC.</string>
+    <string name="ss_dashboard_team_headline">12 interns. One shared goal.</string>
+    <string name="ss_dashboard_active_interns_label">Active interns</string>
+    <string name="ss_dashboard_active_interns_value">12</string>
+    <string name="ss_dashboard_attendance_pending_label">Attendance pending</string>
+    <string name="ss_dashboard_attendance_pending_value">3 records</string>
+    <string name="ss_dashboard_evaluations_due_label">Evaluations due</string>
+    <string name="ss_dashboard_evaluations_due_value">4 this week</string>
+    <string name="ss_dashboard_priority_title">3 records need your review</string>
+    <string name="ss_dashboard_priority_subtitle">Verify attendance so your interns’ hours stay up to date.</string>
+    <string name="ss_dashboard_review_attendance_cta">Review attendance  →</string>
+    <string name="ss_dashboard_quick_access_title">Quick access</string>
+    <string name="ss_dashboard_my_interns_title">My interns  →</string>
+    <string name="ss_dashboard_my_interns_subtitle">12 active interns</string>
+    <string name="ss_dashboard_evaluations_title">Evaluations  →</string>
+    <string name="ss_dashboard_evaluations_subtitle">4 due this week</string>
+    <string name="ss_dashboard_latest_update_title">Latest update</string>
+    <string name="ss_dashboard_latest_update_body">Juan submitted attendance for Nov 23.</string>
+
+    <!-- SS 04 / Attendance queue (Site Supervisor) -->
+    <string name="ss_queue_page_title">Attendance</string>
+    <string name="ss_queue_page_subtitle">Review daily records before crediting hours.</string>
+    <string name="ss_queue_tab_pending">Pending (3)</string>
+    <string name="ss_queue_tab_approved">Approved (18)</string>
+    <string name="ss_queue_date_value">November 23, 2026</string>
+    <string name="ss_queue_date_change">Change</string>
+    <string name="ss_queue_status_pending">Pending</string>
+    <string name="ss_queue_review_record_cta">Review record  →</string>
+    <string name="ss_queue_record_1_name">Juan Dela Cruz</string>
+    <string name="ss_queue_record_1_time">8:00 AM – 5:00 PM</string>
+    <string name="ss_queue_record_1_meta">Location matched · 8 credit hours</string>
+    <string name="ss_queue_record_2_name">Ana Reyes</string>
+    <string name="ss_queue_record_2_time">8:04 AM – 5:00 PM</string>
+    <string name="ss_queue_record_2_meta">Location matched · 8 credit hours</string>
+    <string name="ss_queue_record_3_name">Carlo Mendoza</string>
+    <string name="ss_queue_record_3_time">8:12 AM – 5:00 PM</string>
+    <string name="ss_queue_record_3_meta">Late arrival · Review required</string>
+
+    <!-- SS 05 / Review attendance (Site Supervisor) -->
+    <string name="ss_review_page_title">Verify attendance</string>
+    <string name="ss_review_page_subtitle">Review the student’s daily record before approving their attendance.</string>
+    <string name="ss_review_student_name">Juan Dela Cruz</string>
+    <string name="ss_review_student_course_id">BS Information Technology · 22-12345</string>
+    <string name="ss_review_date_label">Date</string>
+    <string name="ss_review_date_value">Nov 23, 2026</string>
+    <string name="ss_review_time_in_label">Time in</string>
+    <string name="ss_review_time_in_value">8:00 AM</string>
+    <string name="ss_review_time_out_label">Time out</string>
+    <string name="ss_review_time_out_value">5:00 PM</string>
+    <string name="ss_review_total_credited_label">Total credited</string>
+    <string name="ss_review_total_credited_value">8 hours</string>
+    <string name="ss_review_location_matched_title">Training location matched</string>
+    <string name="ss_review_location_address">Tech Solutions Inc.\n123 Business Avenue, Iligan City</string>
+    <string name="ss_review_note_label">Note (optional)</string>
+    <string name="ss_review_note_placeholder">Add context for the student or coordinator...</string>
+    <string name="ss_review_confirmation_caption">Approving confirms this record is accurate. The student will be notified.</string>
+    <string name="ss_review_approve_cta">Approve attendance</string>
+    <string name="ss_review_request_correction_cta">Request correction</string>
+    <string name="cd_location_pin_icon">Verified location pin</string>
+
+    <!-- SS 06 / Interns (Site Supervisor) -->
+    <string name="ss_interns_page_title">My interns</string>
+    <string name="ss_interns_page_subtitle">Support progress. Spot where help is needed.</string>
+    <string name="ss_interns_search_placeholder">Search by name or student ID</string>
+    <string name="ss_interns_tab_active">Active (12)</string>
+    <string name="ss_interns_tab_completed">Completed (8)</string>
+    <string name="ss_interns_ojt_progress_label">OJT progress</string>
+    <string name="ss_interns_card_1_name">Juan Dela Cruz  →</string>
+    <string name="ss_interns_card_1_course">BS Information Technology</string>
+    <string name="ss_interns_card_1_hours">120 / 480 hours</string>
+    <string name="ss_interns_card_1_status">Evaluation due</string>
+    <string name="ss_interns_card_2_name">Ana Reyes  →</string>
+    <string name="ss_interns_card_2_course">BS Computer Science</string>
+    <string name="ss_interns_card_2_hours">280 / 480 hours</string>
+    <string name="ss_interns_card_2_status">On track</string>
+    <string name="ss_interns_card_3_name">Carlo Mendoza  →</string>
+    <string name="ss_interns_card_3_course">BS Information Technology</string>
+    <string name="ss_interns_card_3_hours">208 / 480 hours</string>
+    <string name="ss_interns_card_3_status">Attendance to review</string>
+    <string name="ss_interns_footer_view_all">Showing 3 of 12 interns · View all  →</string>
+
+    <!-- SS 07 / Intern details (Site Supervisor) -->
+    <string name="ss_intern_details_title">Intern details</string>
+    <string name="ss_intern_details_name">Juan Dela Cruz</string>
+    <string name="ss_intern_details_course">BS Information Technology</string>
+    <string name="ss_intern_details_student_id">Student ID · 22-12345</string>
+    <string name="ss_intern_details_tab_overview">Overview</string>
+    <string name="ss_intern_details_tab_attendance">Attendance</string>
+    <string name="ss_intern_details_tab_evaluations">Evaluations</string>
+    <string name="ss_intern_details_progress_label">OJT PROGRESS</string>
+    <string name="ss_intern_details_progress_hours">120 / 480 hours</string>
+    <string name="ss_intern_details_progress_summary">25% complete · 360 hours remaining</string>
+    <string name="ss_intern_details_hte_heading">Host training establishment</string>
+    <string name="ss_intern_details_hte_company">Tech Solutions Inc.</string>
+    <string name="ss_intern_details_department_label">Department</string>
+    <string name="ss_intern_details_department_value">IT &amp; Development</string>
+    <string name="ss_intern_details_period_label">Training period</string>
+    <string name="ss_intern_details_period_value">Nov 2 – Jan 29</string>
+    <string name="ss_intern_details_latest_date_hours">Nov 23 · 8 credit hours</string>
+    <string name="ss_intern_details_latest_status">Pending</string>
+    <string name="ss_intern_details_latest_shift_meta">8:00 AM – 5:00 PM · Location matched</string>
+    <string name="ss_intern_details_review_attendance_cta">Review attendance  →</string>
+    <string name="ss_intern_details_evaluate_cta">Evaluate Juan  →</string>
+
+    <!-- SS 08 / Evaluate intern (Site Supervisor) -->
+    <string name="ss_evaluate_page_title">Evaluate intern</string>
+    <string name="ss_evaluate_subject_name">Juan Dela Cruz</string>
+    <string name="ss_evaluate_subject_meta">Tech Solutions Inc. · Nov 16–20, 2026</string>
+    <string name="ss_evaluate_overall_label">OVERALL PERFORMANCE</string>
+    <string name="ss_evaluate_overall_score_text">4.0 / 5   ·   Exceeds expectations</string>
+    <string name="ss_evaluate_feedback_heading">Feedback · Edit</string>
+    <string name="ss_evaluate_feedback_body">Juan consistently meets deadlines and takes initiative. Keep building confidence when presenting technical work.</string>
+    <string name="ss_evaluate_skills_heading">Skills demonstrated</string>
+    <string name="ss_evaluate_skill_communication_label">Communication</string>
+    <string name="ss_evaluate_skill_communication_value">Very good  ›</string>
+    <string name="ss_evaluate_skill_technical_label">Technical skills</string>
+    <string name="ss_evaluate_skill_technical_value">Very good  ›</string>
+    <string name="ss_evaluate_skill_professionalism_label">Professionalism</string>
+    <string name="ss_evaluate_skill_professionalism_value">Excellent  ›</string>
+    <string name="ss_evaluate_footer_caption">Draft · Visible to Juan after submission</string>
+    <string name="ss_evaluate_submit_cta">Submit evaluation</string>
+    <string name="cd_rating_stars">4 out of 5 performance rating stars</string>
+
+    <!-- SS 09 / Reports (Site Supervisor) -->
+    <string name="ss_reports_page_title">Team reports</string>
+    <string name="ss_reports_page_subtitle">An overview of your interns’ training progress.</string>
+    <string name="ss_reports_filter_month">November 2026</string>
+    <string name="ss_reports_filter_interns">12 interns  ▾</string>
+    <string name="ss_reports_monthly_label">TEAM HOURS THIS MONTH</string>
+    <string name="ss_reports_monthly_hours">1,200 hours</string>
+    <string name="ss_reports_monthly_summary">12 active interns · 100 hours per intern</string>
+    <string name="ss_reports_weekly_heading">Hours by week</string>
+    <string name="ss_reports_week_1_hours">240h</string>
+    <string name="ss_reports_week_1_label">Week 1</string>
+    <string name="ss_reports_week_2_hours">280h</string>
+    <string name="ss_reports_week_2_label">Week 2</string>
+    <string name="ss_reports_week_3_hours">320h</string>
+    <string name="ss_reports_week_3_label">Week 3</string>
+    <string name="ss_reports_week_4_hours">360h</string>
+    <string name="ss_reports_week_4_label">Week 4</string>
+    <string name="ss_reports_attendance_rate_label">Attendance rate</string>
+    <string name="ss_reports_attendance_rate_value">96%</string>
+    <string name="ss_reports_avg_eval_label">Average evaluation</string>
+    <string name="ss_reports_avg_eval_value">4.6 / 5</string>
+    <string name="ss_reports_evals_completed_label">Evaluations completed</string>
+    <string name="ss_reports_evals_completed_value">8 / 12</string>
+    <string name="ss_reports_export_cta">Export team report  ↓</string>
+    <string name="ss_reports_pdf_caption">PDF includes attendance, hours, and evaluations.</string>
+
+    <!-- SS 10 / Profile & settings (Site Supervisor) -->
+    <string name="ss_profile_page_title">Profile &amp; settings</string>
+    <string name="ss_profile_role_label">SITE SUPERVISOR</string>
+    <string name="ss_profile_name">Engr. Maria Santos</string>
+    <string name="ss_profile_department_company">IT &amp; Development · Tech Solutions Inc.</string>
+    <string name="ss_profile_edit_cta">Edit profile</string>
+    <string name="ss_profile_account_info">Account information</string>
+    <string name="ss_profile_notifications">Notifications</string>
+    <string name="ss_profile_notifications_status">On  ›</string>
+    <string name="ss_profile_privacy_security">Privacy &amp; security</string>
+    <string name="ss_profile_language">Language</string>
+    <string name="ss_profile_language_value">English  ›</string>
+    <string name="ss_profile_chevron">›</string>
+    <string name="ss_profile_establishment_label">YOUR ESTABLISHMENT</string>
+    <string name="ss_profile_establishment_name">Tech Solutions Inc.</string>
+    <string name="ss_profile_establishment_address">123 Business Avenue, Iligan City</string>
+    <string name="ss_profile_assigned_interns_label">Assigned interns</string>
+    <string name="ss_profile_assigned_interns_value">12 active</string>
+    <string name="ss_profile_help_support">Help &amp; support</string>
+    <string name="ss_profile_contact_coordinator">Contact OJT coordinator</string>
+    <string name="ss_profile_logout_cta">Log out</string>
+
+    <!-- OC 03 / Dashboard (OJT Coordinator) -->
+    <string name="oc_dashboard_role_date">OJT COORDINATOR · MONDAY, NOVEMBER 23</string>
+    <string name="oc_dashboard_greeting">Good morning, Ana</string>
+    <string name="oc_dashboard_subtitle">Your OJT program, at a glance.</string>
+    <string name="oc_dashboard_term_label">CICS · 1ST SEMESTER 2026–2027</string>
+    <string name="oc_dashboard_student_headline">120 students. One shared goal.</string>
+    <string name="oc_dashboard_supervisors_label">Site supervisors</string>
+    <string name="oc_dashboard_supervisors_value">12</string>
+    <string name="oc_dashboard_establishments_label">Partner establishments</string>
+    <string name="oc_dashboard_establishments_value">10</string>
+    <string name="oc_dashboard_awaiting_label">Awaiting placement</string>
+    <string name="oc_dashboard_awaiting_value">8 students</string>
+    <string name="oc_dashboard_access_title">The right access for every role</string>
+    <string name="oc_dashboard_access_description">Create student and supervisor accounts to get your OJT program moving.</string>
+    <string name="oc_dashboard_create_account_cta">Create account  →</string>
+    <string name="oc_dashboard_students_link">Students  →</string>
+    <string name="oc_dashboard_students_count">112 placed · 8\nunassigned</string>
+    <string name="oc_dashboard_placements_link">Placements  →</string>
+    <string name="oc_dashboard_placements_count">10 partner\nestablishments</string>
+    <string name="oc_dashboard_latest_update_title">Latest update</string>
+    <string name="oc_dashboard_latest_update_body">Maria submitted Juan’s attendance for Nov 23.</string>
+
+    <!-- OC 04 / Accounts (OJT Coordinator) -->
+    <string name="oc_accounts_page_title">Manage accounts</string>
+    <string name="oc_accounts_page_subtitle">One place for student and supervisor access.</string>
+    <string name="oc_accounts_active_total">128 active accounts</string>
+    <string name="oc_accounts_invited_total">4 invitations pending</string>
+    <string name="oc_accounts_tab_students">Students · 120</string>
+    <string name="oc_accounts_tab_supervisors">Supervisors · 12</string>
+    <string name="oc_accounts_search_placeholder">Search by name or student ID</string>
+    <string name="oc_accounts_search_supervisor_placeholder">Search by name or establishment</string>
+    <string name="oc_accounts_status_active">Active ›</string>
+    <string name="oc_accounts_status_invited">Invited ›</string>
+    <string name="oc_accounts_student_1_name">Juan Dela Cruz</string>
+    <string name="oc_accounts_student_1_detail">22-12345 · BS Information Technology</string>
+    <string name="oc_accounts_student_2_name">Angelica Reyes</string>
+    <string name="oc_accounts_student_2_detail">22-12346 · BS Computer Science</string>
+    <string name="oc_accounts_student_3_name">Mark Villanueva</string>
+    <string name="oc_accounts_student_3_detail">22-12347 · BS Information Technology</string>
+    <string name="oc_accounts_supervisor_1_name">Engr. Maria Santos</string>
+    <string name="oc_accounts_supervisor_1_detail">Tech Solutions Inc. · 12 interns</string>
+    <string name="oc_accounts_supervisor_2_name">Engr. Roberto Cruz</string>
+    <string name="oc_accounts_supervisor_2_detail">Mindanao Cloud Systems · 8 interns</string>
+    <string name="oc_accounts_supervisor_3_name">Ms. Carla Bautista</string>
+    <string name="oc_accounts_supervisor_3_detail">Iligan Digital Labs · 6 interns</string>
+    <string name="oc_accounts_empty_search">No matching accounts found.</string>
+    <string name="oc_accounts_create_cta">+  Create account</string>
+
+    <!-- OC 05 & OC 06 / Create account (OJT Coordinator) -->
+    <string name="oc_create_role_label">OJT COORDINATOR</string>
+    <string name="oc_create_page_title">Create an account</string>
+    <string name="oc_create_page_subtitle">Give students and supervisors access to CICSTrack.</string>
+    <string name="oc_create_account_type_label">Account type</string>
+    <string name="oc_create_type_student">Student</string>
+    <string name="oc_create_type_supervisor">Supervisor</string>
+    <string name="oc_create_full_name_label">Full name</string>
+    <string name="oc_create_email_label">Email address</string>
+    <string name="oc_create_student_id_label">Student ID</string>
+    <string name="oc_create_program_label">Program</string>
+    <string name="oc_create_section_label">Section</string>
+    <string name="oc_create_hte_label">Host training establishment</string>
+    <string name="oc_create_department_label">Department</string>
+    <string name="oc_create_position_label">Position</string>
+    <string name="oc_create_student_default_name">Juan Dela Cruz</string>
+    <string name="oc_create_student_default_email">juan.delacruz@msu.edu.ph</string>
+    <string name="oc_create_student_default_id">22-12345</string>
+    <string name="oc_create_student_default_program">BS Information Tech.</string>
+    <string name="oc_create_student_program_cs">BS Computer Science</string>
+    <string name="oc_create_student_program_is">BS Information Systems</string>
+    <string name="oc_create_student_default_section">4A</string>
+    <string name="oc_create_student_section_4b">4B</string>
+    <string name="oc_create_student_section_4c">4C</string>
+    <string name="oc_create_supervisor_default_name">Engr. Maria Santos</string>
+    <string name="oc_create_supervisor_default_email">supervisor@company.com</string>
+    <string name="oc_create_supervisor_default_hte">Tech Solutions Inc.</string>
+    <string name="oc_create_supervisor_hte_2">Mindanao Cloud Systems</string>
+    <string name="oc_create_supervisor_hte_3">Iligan Digital Labs</string>
+    <string name="oc_create_supervisor_default_dept">IT &amp; Dev.</string>
+    <string name="oc_create_supervisor_dept_2">Engineering</string>
+    <string name="oc_create_supervisor_dept_3">Operations</string>
+    <string name="oc_create_supervisor_default_position">Team lead</string>
+    <string name="oc_create_notice_title">An invitation will be sent by email.</string>
+    <string name="oc_create_notice_details">They’ll set their own password to sign in.</string>
+    <string name="oc_create_submit_cta">Create account  →</string>
+    <string name="oc_create_success_banner">Invitation sent to %1$s.</string>
+    <string name="oc_create_error_empty">Please fill in full name and email address.</string>
+
+    <!-- OC 07 / Students (OJT Coordinator) -->
+    <string name="oc_students_page_title">Student monitoring</string>
+    <string name="oc_students_page_subtitle">Follow every student’s OJT journey.</string>
+    <string name="oc_students_total_count">120</string>
+    <string name="oc_students_total_label">Students</string>
+    <string name="oc_students_placed_count">112</string>
+    <string name="oc_students_placed_label">Placed</string>
+    <string name="oc_students_unassigned_count">8</string>
+    <string name="oc_students_unassigned_label">Unassigned</string>
+    <string name="oc_students_filter_all">All students</string>
+    <string name="oc_students_filter_attention">Needs attention</string>
+    <string name="oc_students_search_placeholder">Search by name or student ID</string>
+    <string name="oc_students_row_1_name">Juan Dela Cruz</string>
+    <string name="oc_students_row_1_detail">Tech Solutions Inc. · 120 / 480 h</string>
+    <string name="oc_students_row_1_status">25% ›</string>
+    <string name="oc_students_row_2_name">Angelica Reyes</string>
+    <string name="oc_students_row_2_detail">Tech Solutions Inc. · 240 / 480 h</string>
+    <string name="oc_students_row_2_status">50% ›</string>
+    <string name="oc_students_row_3_name">Mark Villanueva</string>
+    <string name="oc_students_row_3_detail">No establishment assigned</string>
+    <string name="oc_students_row_3_status">Assign ›</string>
+    <string name="oc_students_empty_search">No matching students found.</string>
+    <string name="oc_students_manage_placements">Manage placements  →</string>
+
+    <!-- OC 08 / Student details (OJT Coordinator) -->
+    <string name="oc_student_details_title">Student details</string>
+    <string name="oc_student_details_name">Juan Dela Cruz</string>
+    <string name="oc_student_details_course">BS Information Technology</string>
+    <string name="oc_student_details_student_id">Student ID · 22-12345</string>
+    <string name="oc_student_details_progress_label">OJT PROGRESS</string>
+    <string name="oc_student_details_hours">120 / 480 hours</string>
+    <string name="oc_student_details_summary">25% complete · 360 hours remaining</string>
+    <string name="oc_student_details_hte_heading">Host training establishment</string>
+    <string name="oc_student_details_hte_company">Tech Solutions Inc.</string>
+    <string name="oc_student_details_department_label">Department</string>
+    <string name="oc_student_details_department_value">IT &amp; Development</string>
+    <string name="oc_student_details_period_label">Training period</string>
+    <string name="oc_student_details_period_value">Nov 2 – Jan 29</string>
+    <string name="oc_student_details_attendance_title">Attendance · Nov 23</string>
+    <string name="oc_student_details_attendance_status">8 hours · Pending supervisor review</string>
+    <string name="oc_student_details_records_cta">View attendance &amp; evaluations  →</string>
+
+    <!-- OC 09 / Placements (OJT Coordinator) -->
+    <string name="oc_placements_page_title">Manage placements</string>
+    <string name="oc_placements_page_subtitle">Match students with the right training team.</string>
+    <string name="oc_placements_priority_title">8 students need a placement</string>
+    <string name="oc_placements_priority_summary">112 of 120 students are already placed.</string>
+    <string name="oc_placements_student_name">Mark Villanueva</string>
+    <string name="oc_placements_student_detail">22-12347 · BS Information Technology</string>
+    <string name="oc_placements_student_selected">Selected</string>
+    <string name="oc_placements_hte_label">Host training establishment</string>
+    <string name="oc_placements_hte_default">Tech Solutions Inc.</string>
+    <string name="oc_placements_supervisor_label">Site supervisor</string>
+    <string name="oc_placements_supervisor_default">Engr. Maria Santos</string>
+    <string name="oc_placements_supervisor_2">Engr. Roberto Cruz</string>
+    <string name="oc_placements_supervisor_3">Ms. Carla Bautista</string>
+    <string name="oc_placements_start_date_label">Start date</string>
+    <string name="oc_placements_start_date_default">Nov 24, 2026</string>
+    <string name="oc_placements_end_date_label">End date</string>
+    <string name="oc_placements_end_date_default">Feb 19, 2027</string>
+    <string name="oc_placements_required_hours">Required training hours: 480 hours</string>
+    <string name="oc_placements_assign_cta">Assign placement  →</string>
+    <string name="oc_placements_supervisor_note">The assigned supervisor can review attendance and submit this student’s evaluation.</string>
+    <string name="oc_placements_assigned_confirmation">%1$s assigned to %2$s (%3$s).</string>
+
+    <!-- OC 10 / Reports (OJT Coordinator) -->
+    <string name="oc_reports_page_title">Program reports</string>
+    <string name="oc_reports_page_subtitle">An overview across all training establishments.</string>
+    <string name="oc_reports_month_nov">November 2026</string>
+    <string name="oc_reports_month_oct">October 2026</string>
+    <string name="oc_reports_month_sep">September 2026</string>
+    <string name="oc_reports_scope_all">All programs</string>
+    <string name="oc_reports_scope_bsit">BS Information Tech.</string>
+    <string name="oc_reports_scope_bscs">BS Computer Science</string>
+    <string name="oc_reports_monthly_label">PROGRAM HOURS THIS MONTH</string>
+    <string name="oc_reports_monthly_hours">12,000 hours</string>
+    <string name="oc_reports_monthly_context">120 students · 100 hours per student</string>
+    <string name="oc_reports_weekly_heading">Hours by week</string>
+    <string name="oc_reports_week_1_hours">2,400 h</string>
+    <string name="oc_reports_week_1_label">Week 1</string>
+    <string name="oc_reports_week_2_hours">2,800 h</string>
+    <string name="oc_reports_week_2_label">Week 2</string>
+    <string name="oc_reports_week_3_hours">3,200 h</string>
+    <string name="oc_reports_week_3_label">Week 3</string>
+    <string name="oc_reports_week_4_hours">3,600 h</string>
+    <string name="oc_reports_week_4_label">Week 4</string>
+    <string name="oc_reports_attendance_rate_label">Attendance rate</string>
+    <string name="oc_reports_attendance_rate_value">96%</string>
+    <string name="oc_reports_avg_eval_label">Average evaluation</string>
+    <string name="oc_reports_avg_eval_value">4.6 / 5</string>
+    <string name="oc_reports_evals_completed_label">Evaluations completed</string>
+    <string name="oc_reports_evals_completed_value">96 / 120</string>
+    <string name="oc_reports_export_cta">Export program report  ↓</string>
+    <string name="oc_reports_export_caption">PDF includes attendance, hours, and evaluations.</string>
+
+    <!-- OC 11 / Profile & settings (OJT Coordinator) -->
+    <string name="oc_profile_page_title">Profile &amp; settings</string>
+    <string name="oc_profile_role_label">OJT COORDINATOR</string>
+    <string name="oc_profile_name">Prof. Ana Flores</string>
+    <string name="oc_profile_department">CICS · MSU Main Campus</string>
+    <string name="oc_profile_email">coordinator@msu.edu.ph</string>
+    <string name="oc_profile_account_info">Account information</string>
+    <string name="oc_profile_notifications">Notifications</string>
+    <string name="oc_profile_notifications_value">On  ›</string>
+    <string name="oc_profile_privacy_security">Privacy &amp; security</string>
+    <string name="oc_profile_language">Language</string>
+    <string name="oc_profile_language_value">English  ›</string>
+    <string name="oc_profile_chevron">›</string>
+    <string name="oc_profile_program_label">YOUR OJT PROGRAM</string>
+    <string name="oc_profile_semester">1st semester · 2026–2027</string>
+    <string name="oc_profile_program_scope">BSIT &amp; BSCS · 480 required hours</string>
+    <string name="oc_profile_logout_cta">Log out</string>
+    <string name="oc_profile_version_footer">CICSTrack · OJT Coordinator</string>
+
+    <!-- Local Auth, Temporary Passwords, Change Password & Live Coordinator Flows -->
+    <string name="oc_create_notice_temp_title">A temporary password will be generated.</string>
+    <string name="oc_create_notice_temp_details">Share the credentials with the user. They can change their password anytime in Profile settings.</string>
+    <string name="oc_create_placeholder_student_name">e.g. Carlo Mendoza</string>
+    <string name="oc_create_placeholder_student_email">e.g. carlo.mendoza@msu.edu.ph</string>
+    <string name="oc_create_placeholder_student_id">e.g. 22-12351</string>
+    <string name="oc_create_placeholder_supervisor_name">e.g. Engr. Elena Reyes</string>
+    <string name="oc_create_placeholder_supervisor_email">e.g. elena.reyes@company.com</string>
+    <string name="oc_create_placeholder_position">e.g. Team Lead</string>
+    <string name="oc_create_error_required_student">Please enter full name, valid email, and Student ID.</string>
+    <string name="oc_create_error_required_supervisor">Please enter full name, valid email, and position.</string>
+
+    <string name="dialog_credentials_created_title">Account created</string>
+    <string name="dialog_credentials_reset_title">Temporary password reset</string>
+    <string name="dialog_credentials_subtitle">Share these sign-in details so the user can log in and set their own password in Profile settings.</string>
+    <string name="dialog_credentials_login_label">SIGN-IN IDENTIFIER</string>
+    <string name="dialog_credentials_password_label">TEMPORARY PASSWORD</string>
+    <string name="dialog_credentials_copy_cta">Copy credentials</string>
+    <string name="dialog_credentials_copied">Copied to clipboard</string>
+    <string name="dialog_credentials_done">Done</string>
+
+    <string name="dialog_change_password_title">Change password</string>
+    <string name="dialog_change_password_subtitle">Update your sign-in password for this device.</string>
+    <string name="dialog_change_password_current_label">Current password</string>
+    <string name="dialog_change_password_current_placeholder">Enter current or temporary password</string>
+    <string name="dialog_change_password_new_label">New password</string>
+    <string name="dialog_change_password_new_placeholder">At least 6 characters</string>
+    <string name="dialog_change_password_confirm_label">Confirm new password</string>
+    <string name="dialog_change_password_confirm_placeholder">Re-enter new password</string>
+    <string name="dialog_change_password_submit">Update password</string>
+    <string name="dialog_change_password_cancel">Cancel</string>
+    <string name="dialog_change_password_success">Password updated. Use your new password next time you sign in.</string>
+
+    <string name="dialog_account_info_title">Account information</string>
+    <string name="dialog_account_info_close">Close</string>
+
+    <string name="dialog_manage_account_reset_cta">Reset temporary password</string>
+    <string name="dialog_manage_account_assign_cta">Assign or update placement</string>
+    <string name="dialog_manage_account_delete_cta">Remove account</string>
+
+    <string name="dialog_forgot_password_title">Need a password reset?</string>
+    <string name="dialog_forgot_password_body">Contact your CICS OJT Coordinator. They can generate a fresh temporary password from Manage accounts so you can sign in and set a new password in Profile settings.</string>
+    <string name="dialog_forgot_password_ok">Got it</string>
+
+    <string name="oc_placements_select_student_label">Student to place</string>
+    <string name="oc_placements_all_placed_title">All students are placed</string>
+    <string name="oc_placements_all_placed_summary">Every enrolled student currently has an assigned establishment.</string>
+    <string name="oc_student_details_update_placement_cta">Assign or update placement</string>
+    <string name="oc_reports_export_subject">CICSTrack OJT Program Report</string>
+    <string name="oc_reports_scope_bsis">BS Information Systems</string>
+
+    <!-- Live Student Attendance & GPS Verification -->
+    <string name="attendance_record_time_in_cta">Record time in  →</string>
+    <string name="attendance_submitted_cta">Attendance submitted for review</string>
+    <string name="attendance_verified_cta">Today’s attendance verified</string>
+    <string name="attendance_not_checked_in_status">Not checked in yet</string>
+    <string name="attendance_checked_in_status">Checked in</string>
+    <string name="attendance_pending_review_status">Pending review</string>
+    <string name="attendance_absent_status">Absent</string>
+    <string name="attendance_rejected_status">Returned</string>
+    <string name="attendance_no_record_for_day">No attendance recorded for this date.</string>
+    <string name="attendance_no_history_for_month">No attendance records logged for this month yet.</string>
+    <string name="attendance_duration_label">Session logged</string>
+    <string name="attendance_status_label">Status</string>
+    <string name="attendance_note_label">Shift note</string>
+    <string name="attendance_today_prefix">Today</string>
+    <string name="attendance_jump_today">Jump to today</string>
+    <string name="attendance_prev_month_cd">Previous month</string>
+    <string name="attendance_next_month_cd">Next month</string>
+
+    <string name="attendance_verify_title_in">Verify location to Time In</string>
+    <string name="attendance_verify_title_out">Verify location to Time Out</string>
+    <string name="attendance_verify_subtitle_in">CICSTrack checks your device location before recording your OJT shift start.</string>
+    <string name="attendance_verify_subtitle_out">Clocking out submits your logged hours as Pending until your Site Supervisor approves them.</string>
+    <string name="attendance_verify_checking">Checking GPS location…</string>
+    <string name="attendance_verify_gps_ready">GPS location verified</string>
+    <string name="attendance_verify_fallback_ready">GPS unavailable — fallback ready</string>
+    <string name="attendance_verify_fallback_permission_note">Location permission was not granted. You can still record your attendance with an on-device timestamp (marked as fallback for your supervisor).</string>
+    <string name="attendance_verify_fallback_signal_note">Could not obtain a live GPS fix right now. You can retry GPS or continue with on-device fallback (marked for supervisor review).</string>
+    <string name="attendance_verify_retry_gps">Retry GPS check</string>
+    <string name="attendance_verify_grant_permission">Allow location access</string>
+    <string name="attendance_verify_note_label">Optional work note</string>
+    <string name="attendance_verify_note_placeholder">e.g. Assisted with network setup and ticketing</string>
+    <string name="attendance_verify_confirm_in">Confirm Time In</string>
+    <string name="attendance_verify_confirm_out">Confirm Time Out</string>
+    <string name="attendance_verify_confirm_fallback_in">Record Time In (fallback)</string>
+    <string name="attendance_verify_confirm_fallback_out">Record Time Out (fallback)</string>
+    <string name="attendance_verify_cancel">Cancel</string>
+    <string name="attendance_pending_hours_hint">Pending supervisor approval</string>
+    <string name="dashboard_not_checked_in_title">Not checked in yet</string>
+    <string name="dashboard_pending_review_title">Shift submitted for review</string>
+    <string name="dashboard_verified_today_title">Attendance verified today</string>
+    <string name="dashboard_placement_pending">Placement pending</string>
+    <string name="dashboard_no_recent_activity">No attendance logs yet. Tap Attendance to record your first shift.</string>
+    <string name="dashboard_correction_requested_title">Correction requested</string>
+    <string name="attendance_resubmit_cta">Re-submit attendance  →</string>
+    <string name="attendance_supervisor_note_label">Supervisor note</string>
+    <string name="attendance_verify_title_resubmit">Re-submit returned attendance</string>
+    <string name="attendance_verify_subtitle_resubmit">Verify your location and add a clarification note so your Site Supervisor can review this record again.</string>
+    <string name="attendance_verify_confirm_resubmit">Re-submit for review</string>
+    <string name="attendance_verify_confirm_fallback_resubmit">Re-submit (GPS fallback)</string>
+
+    <!-- Live Site Supervisor Dashboard, Attendance Queue & Review -->
+    <string name="ss_dashboard_all_caught_up_title">All attendance caught up</string>
+    <string name="ss_dashboard_all_caught_up_subtitle">No pending intern logs right now. You can review approved attendance records anytime.</string>
+    <string name="ss_dashboard_view_approved_cta">View attendance records  →</string>
+    <string name="ss_queue_all_dates">All dates</string>
+    <string name="ss_queue_filter_dialog_title">Filter by date</string>
+    <string name="ss_queue_filter_close">Close</string>
+    <string name="ss_queue_empty_pending">No pending attendance records match this filter.</string>
+    <string name="ss_queue_empty_approved">No approved attendance records match this filter yet.</string>
+    <string name="ss_queue_view_record_cta">View details  →</string>
+    <string name="ss_review_student_note_label">Student shift note</string>
+    <string name="ss_review_credited_hours_label">Credited hours to approve</string>
+    <string name="ss_review_credited_hours_hint">Confirm or adjust hours before crediting to the student’s OJT total.</string>
+    <string name="ss_review_fallback_title">Recorded via device fallback</string>
+    <string name="ss_review_fallback_body">GPS signal or permission was unavailable during check-in/out. Please confirm this shift on site before approving.</string>
+    <string name="ss_review_approved_banner">This attendance record has been approved and credited.</string>
+    <string name="ss_review_returned_banner">Correction was requested. Waiting for the student to re-submit.</string>
+    <string name="ss_review_missing_record">This attendance record is no longer available.</string>
+    <string name="ss_review_decrease_hours_cd">Decrease credited hours</string>
+    <string name="ss_review_increase_hours_cd">Increase credited hours</string>
+
+    <!-- Complete Student Screens & Enhancements -->
+    <string name="attendance_task_log_label">Daily task / accomplishment log</string>
+    <string name="attendance_task_log_placeholder">What did you accomplish during this shift?</string>
+    <string name="attendance_add_task_log_cta">+ Add daily task log</string>
+    <string name="attendance_edit_task_log_cta">Edit task log</string>
+    <string name="attendance_task_log_dialog_title">Daily accomplishment log</string>
+    <string name="attendance_task_log_dialog_subtitle">Record the tasks you completed during this shift. This appears in your Detailed Records and printable DTR preview.</string>
+    <string name="attendance_task_log_save">Save task log</string>
+
+    <string name="ojt_progress_pace_title">Pace &amp; projected finish</string>
+    <string name="ojt_progress_pace_estimated_finish">Projected completion</string>
+    <string name="ojt_progress_pace_weekly_rate">Weekly pace</string>
+    <string name="ojt_progress_pace_baseline_hint">Estimated using a 40 hrs/week baseline until 5+ verified days are logged.</string>
+    <string name="ojt_progress_pace_live_hint">Calculated from your verified attendance logs.</string>
+    <string name="ojt_progress_pace_completed_hint">Congratulations! You have completed all required OJT hours.</string>
+    <string name="ojt_progress_milestone_4_title">OJT program complete</string>
+    <string name="ojt_progress_milestone_4_desc">Reach 100% of your required training hours.</string>
+
+    <string name="hte_unassigned_title">Placement pending</string>
+    <string name="hte_unassigned_body">Your OJT Coordinator has not assigned a Host Training Establishment to your account yet. Contact your coordinator for placement updates.</string>
+    <string name="hte_supervisor_dialog_title">Site Supervisor profile</string>
+    <string name="hte_supervisor_copy_email">Copy supervisor email</string>
+    <string name="hte_supervisor_email_copied">Supervisor email copied</string>
+    <string name="hte_training_period_label">Training schedule</string>
+    <string name="hte_department_label">Department</string>
+    <string name="hte_coordinator_contact_label">OJT Coordinator</string>
+
+    <string name="reports_preview_report_cta">Preview printable report</string>
+    <string name="reports_preview_records_cta">Preview printable DTR</string>
+    <string name="reports_preview_dialog_title">Printable OJT Report Preview</string>
+    <string name="reports_preview_copy_cta">Copy text summary</string>
+    <string name="reports_preview_copied">Report summary copied</string>
+    <string name="reports_preview_close">Close preview</string>
+    <string name="reports_choose_month_title">Select report month</string>
+    <string name="reports_no_records_month">No attendance logs recorded for this month yet.</string>
+    <string name="reports_pagination_prev">← Prev</string>
+    <string name="reports_pagination_next">Next →</string>
+    <string name="reports_performance_pending_label">ON TRACK · EVALUATION PENDING</string>
+    <string name="reports_performance_pending_title">Awaiting supervisor rating</string>
+
+    <string name="notifications_empty_unread">You’re all caught up! No unread notifications.</string>
+    <string name="notifications_empty_all">No notifications yet.</string>
+    <string name="notifications_tap_hint">Tap to open →</string>
+
+    <string name="dialog_edit_profile_title">Edit student profile</string>
+    <string name="dialog_edit_profile_subtitle">Update your display name and contact phone. Academic fields (Student ID, email, program, and section) are managed by your OJT Coordinator.</string>
+    <string name="dialog_edit_profile_name_label">Display name</string>
+    <string name="dialog_edit_profile_name_placeholder">Enter your full name</string>
+    <string name="dialog_edit_profile_phone_label">Contact phone</string>
+    <string name="dialog_edit_profile_phone_placeholder">e.g. +63 917 482 3109</string>
+    <string name="dialog_edit_profile_save">Save changes</string>
+
+    <string name="dialog_help_support_title">Help &amp; OJT guidelines</string>
+    <string name="dialog_help_support_subtitle">Quick reference for logging attendance, daily accomplishments, and reaching your supervisors.</string>
+    <string name="dialog_help_support_close">Got it</string>
+
+    <!-- Complete Site Supervisor Screens & Enhancements -->
+    <string name="ss_review_task_log_label">Daily task / accomplishment log</string>
+    <string name="ss_review_task_log_empty">No daily accomplishment note provided for this shift.</string>
+
+    <string name="ss_interns_empty_active">No active interns match your search.</string>
+    <string name="ss_interns_empty_completed">No interns have completed their required OJT hours yet.</string>
+    <string name="ss_interns_empty_none">No interns are currently placed at your establishment.</string>
+    <string name="ss_interns_clear_search">Clear search</string>
+
+    <string name="ss_intern_details_missing">Intern record not found.</string>
+    <string name="ss_intern_details_contact_label">Contact phone</string>
+    <string name="ss_intern_details_email_label">Email</string>
+    <string name="ss_intern_details_no_attendance">No attendance records submitted yet.</string>
+    <string name="ss_intern_details_tap_to_review">Tap to review shift  →</string>
+    <string name="ss_intern_details_eval_empty_title">No evaluation submitted yet</string>
+    <string name="ss_intern_details_eval_empty_body">Rate this intern’s overall performance, core competencies, and written feedback. You can save a draft anytime before submitting.</string>
+    <string name="ss_intern_details_eval_draft_badge">Draft saved</string>
+    <string name="ss_intern_details_eval_submitted_badge">Submitted</string>
+    <string name="ss_intern_details_eval_competencies_heading">Competencies</string>
+    <string name="ss_intern_details_eval_feedback_heading">Written feedback</string>
+
+    <string name="ss_evaluate_save_draft_cta">Save draft</string>
+    <string name="ss_evaluate_update_cta">Update evaluation</string>
+    <string name="ss_evaluate_feedback_placeholder">Share specific strengths, key accomplishments, and areas to keep developing…</string>
+    <string name="ss_evaluate_footer_draft">Draft · Visible to the intern only after you submit</string>
+    <string name="ss_evaluate_footer_submitted">Submitted · Visible in the intern’s Reports. Updating notifies them automatically.</string>
+    <string name="ss_evaluate_competency_dialog_title">Select competency level</string>
+    <string name="ss_evaluate_missing_intern">No intern selected for evaluation.</string>
+
+    <string name="ss_reports_all_interns">All interns</string>
+    <string name="ss_reports_choose_month_title">Select report month</string>
+    <string name="ss_reports_choose_intern_title">Filter by intern</string>
+    <string name="ss_reports_no_hours_month">No logged hours recorded for this filter yet.</string>
+    <string name="ss_reports_preview_dialog_title">Printable Team Report Preview</string>
+    <string name="ss_reports_preview_copy_cta">Copy text summary</string>
+    <string name="ss_reports_preview_copied">Team report summary copied</string>
+    <string name="ss_reports_preview_close">Close preview</string>
+    <string name="ss_reports_pdf_caption_live">Preview includes team hours, weekly totals, attendance rate, and intern evaluations.</string>
+
+    <string name="ss_profile_edit_dialog_title">Edit supervisor profile</string>
+    <string name="ss_profile_edit_dialog_subtitle">Update your display name, position, and department. Your establishment assignment is managed by the OJT Coordinator.</string>
+    <string name="ss_profile_edit_name_label">Display name</string>
+    <string name="ss_profile_edit_position_label">Position / title</string>
+    <string name="ss_profile_edit_department_label">Department</string>
+    <string name="ss_profile_edit_save">Save changes</string>
+
+    <string name="ss_profile_notif_dialog_title">Notification preferences</string>
+    <string name="ss_profile_notif_dialog_subtitle">Choose which OJT supervision alerts stay active on this device.</string>
+    <string name="ss_profile_notif_pending_title">Pending attendance submissions</string>
+    <string name="ss_profile_notif_pending_desc">Alert when interns submit Time Out logs for review.</string>
+    <string name="ss_profile_notif_eval_title">Evaluation reminders</string>
+    <string name="ss_profile_notif_eval_desc">Remind when assigned interns have due or draft evaluations.</string>
+    <string name="ss_profile_notif_coord_title">Coordinator placement updates</string>
+    <string name="ss_profile_notif_coord_desc">Notify when new interns are assigned to your establishment.</string>
+    <string name="ss_profile_notif_done">Done</string>
+
+    <string name="ss_profile_language_static">English (PH)</string>
+    <string name="ss_profile_help_dialog_title">Site Supervisor guide</string>
+    <string name="ss_profile_help_dialog_subtitle">Quick reference for verifying attendance, reviewing daily task logs, and submitting intern evaluations.</string>
+    <string name="ss_profile_coordinator_dialog_title">Contact OJT Coordinator</string>
+    <string name="ss_profile_coordinator_copy_email">Copy coordinator email</string>
+    <string name="ss_profile_coordinator_email_copied">Coordinator email copied</string>
+
+    <!-- Complete OJT Coordinator Screens & Enhancements -->
+    <string name="oc_dashboard_send_announcement_cta">Send announcement</string>
+    <string name="oc_dashboard_view_feed_hint">Tap to view live activity feed  ›</string>
+
+    <string name="oc_activity_feed_title">Live activity feed</string>
+    <string name="oc_activity_feed_subtitle">Recent attendance, placement, evaluation, and account updates across the OJT program.</string>
+    <string name="oc_activity_feed_empty">No recent program activity yet.</string>
+    <string name="oc_activity_feed_open_student">View student  →</string>
+
+    <string name="oc_announcement_dialog_title">Send student announcement</string>
+    <string name="oc_announcement_direct_title">Send notice to student</string>
+    <string name="oc_announcement_dialog_subtitle">Messages appear directly in matching students’ Notifications inbox.</string>
+    <string name="oc_announcement_audience_label">Audience</string>
+    <string name="oc_announcement_title_label">Title</string>
+    <string name="oc_announcement_title_placeholder">e.g. Midterm OJT documentation deadline</string>
+    <string name="oc_announcement_body_label">Message</string>
+    <string name="oc_announcement_body_placeholder">Share reminders, deadlines, or placement updates…</string>
+    <string name="oc_announcement_send_cta">Send notice</string>
+
+    <string name="oc_hte_manage_cta">Manage partner HTEs  →</string>
+    <string name="oc_hte_dialog_title">Partner training establishments</string>
+    <string name="oc_hte_dialog_subtitle">Add new partner companies or update existing addresses and departments.</string>
+    <string name="oc_hte_add_new_cta">+ Add partner establishment</string>
+    <string name="oc_hte_edit_heading">Edit establishment</string>
+    <string name="oc_hte_add_heading">New partner establishment</string>
+    <string name="oc_hte_name_label">Establishment name</string>
+    <string name="oc_hte_name_placeholder">e.g. Northern Mindanao Tech Hub</string>
+    <string name="oc_hte_address_label">Address</string>
+    <string name="oc_hte_address_placeholder">e.g. 150 Tibanga Highway, Iligan City</string>
+    <string name="oc_hte_dept_label">Default department</string>
+    <string name="oc_hte_dept_placeholder">e.g. Software Engineering</string>
+    <string name="oc_hte_save_cta">Save establishment</string>
+    <string name="oc_placements_required_hours_label">Required OJT hours</string>
+    <string name="oc_placements_required_hours_hint">Customize target hours for this student (40–2000 hrs).</string>
+
+    <string name="oc_student_details_tab_overview">Overview</string>
+    <string name="oc_student_details_tab_attendance">Attendance</string>
+    <string name="oc_student_details_tab_evaluations">Evaluations</string>
+    <string name="oc_student_details_send_notice_cta">Send notice to student</string>
+    <string name="oc_student_details_no_attendance">No attendance records logged for this student yet.</string>
+    <string name="oc_student_details_no_evaluation_title">No evaluation submitted yet</string>
+    <string name="oc_student_details_no_evaluation_body">Once the assigned Site Supervisor evaluates this student, their rating, competencies, and feedback will appear here.</string>
+
+    <string name="oc_reports_choose_month_title">Select report month</string>
+    <string name="oc_reports_choose_scope_title">Filter by program</string>
+    <string name="oc_reports_no_hours_month">No logged attendance hours recorded for this filter yet.</string>
+    <string name="oc_reports_preview_dialog_title">Printable Program Report Preview</string>
+    <string name="oc_reports_preview_copy_cta">Copy text summary</string>
+    <string name="oc_reports_preview_copied">Program summary copied</string>
+    <string name="oc_reports_preview_share_cta">Share report</string>
+    <string name="oc_reports_preview_close">Close preview</string>
+    <string name="oc_reports_export_caption_live">Preview includes real attendance hours, weekly totals, and supervisor evaluations.</string>
+
+    <string name="oc_profile_edit_cta">Edit profile  ›</string>
+    <string name="oc_profile_edit_dialog_title">Edit coordinator profile</string>
+    <string name="oc_profile_edit_dialog_subtitle">Update your display name and college/department shown across CICSTrack.</string>
+    <string name="oc_profile_edit_name_label">Display name</string>
+    <string name="oc_profile_edit_dept_label">College / Department</string>
+    <string name="oc_profile_edit_save">Save changes</string>
+
+    <string name="oc_profile_notif_dialog_title">Notification preferences</string>
+    <string name="oc_profile_notif_dialog_subtitle">Choose which OJT program alerts stay active on this device.</string>
+    <string name="oc_profile_notif_account_title">Account &amp; placement updates</string>
+    <string name="oc_profile_notif_account_desc">Notify when accounts activate or placements are assigned.</string>
+    <string name="oc_profile_notif_eval_title">Pending evaluation alerts</string>
+    <string name="oc_profile_notif_eval_desc">Highlight interns still awaiting supervisor evaluations.</string>
+    <string name="oc_profile_notif_digest_title">Weekly program digest</string>
+    <string name="oc_profile_notif_digest_desc">Summarize weekly attendance hours and completion milestones.</string>
+
+    <string name="oc_profile_language_static">English (PH)</string>
+    <string name="oc_profile_program_edit_hint">Tap to configure semester &amp; required hours  ›</string>
+    <string name="oc_profile_program_dialog_title">Semester &amp; program settings</string>
+    <string name="oc_profile_program_dialog_subtitle">Configure the active academic term and default required OJT hours for new student accounts.</string>
+    <string name="oc_profile_program_term_label">Academic term / semester</string>
+    <string name="oc_profile_program_scope_label">Active programs label</string>
+    <string name="oc_profile_program_hours_label">Default required OJT hours</string>
+    <string name="oc_profile_program_save">Save program settings</string>
 </resources>
+

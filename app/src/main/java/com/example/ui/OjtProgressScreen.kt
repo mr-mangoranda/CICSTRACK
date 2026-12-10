@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.StudentAttendanceUiState
+import com.example.ui.theme.AttendancePendingBadgeBg
+import com.example.ui.theme.AttendancePendingBadgeText
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
 import com.example.ui.theme.DashboardCheckInGreen
@@ -59,14 +63,16 @@ import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.OnboardingBrandBlue
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.ReportsPerformanceBg
 
 /**
  * 09 / OJT progress Screen
- * Matches the Figma CSS specification and visual mockup.
- * Responsive for both standard (390x844) and smaller devices with vertical scrolling in Screen body.
+ * Live Room-backed OJT completion ring, completed/remaining/pending totals,
+ * weekly pace & projected completion card, and dynamic milestones.
  */
 @Composable
 fun OjtProgressScreen(
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
   onNavigateToHome: () -> Unit,
   onNavigateToAttendance: () -> Unit,
   onNavigateToReports: () -> Unit,
@@ -77,6 +83,14 @@ fun OjtProgressScreen(
   BackHandler(onBack = onBackClick)
 
   val scrollState = rememberScrollState()
+  val completedHours = attendanceState.completedHours
+  val requiredHours = attendanceState.requiredHours.coerceAtLeast(1)
+  val remainingHours = attendanceState.remainingHours
+  val progressPercent = attendanceState.progressPercent
+  val sweepAngle = (360f * progressPercent / 100f).coerceIn(0f, 360f)
+  val isProgramComplete = completedHours >= requiredHours
+  val paceSummary = attendanceState.paceSummary
+  val halfwayTarget = requiredHours / 2
 
   BoxWithConstraints(
     modifier = modifier
@@ -111,7 +125,7 @@ fun OjtProgressScreen(
             .widthIn(max = 342.dp),
           verticalArrangement = Arrangement.spacedBy(sectionGapDp),
         ) {
-          // 0. Page header (width: 342px; height: 31px; gap: 10px)
+          // 0. Page header
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -122,8 +136,8 @@ fun OjtProgressScreen(
           ) {
             Box(
               modifier = Modifier
-                .size(26.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onBackClick)
                 .testTag("ojt_progress_back_button"),
               contentAlignment = Alignment.CenterStart,
@@ -147,20 +161,19 @@ fun OjtProgressScreen(
             )
           }
 
-          // 1. Training hours milestone (width: 342px; height: 265px; padding: 14px 18px; gap: 14px; background: #FFFFFF; border-radius: 20px)
+          // 1. Live training hours completion chart card
           Column(
             modifier = Modifier
               .fillMaxWidth()
               .heightIn(min = 265.dp)
               .clip(RoundedCornerShape(20.dp))
               .background(PureWhite)
-              .padding(horizontal = 18.dp, vertical = 14.dp)
+              .padding(horizontal = 18.dp, vertical = 16.dp)
               .testTag("ojt_progress_chart_card"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            // 25 percent completion chart (width: 164px; height: 164px)
-            val chartCd = stringResource(id = R.string.cd_ojt_progress_chart)
+            val chartCd = "$progressPercent percent OJT completion"
             Box(
               modifier = Modifier
                 .size(164.dp)
@@ -184,33 +197,35 @@ fun OjtProgressScreen(
                   style = Stroke(width = strokeWidthPx),
                 )
 
-                // 25 percent progress arc: 12px solid #245FF2 from top (-90°) to right (0°)
-                drawArc(
-                  color = OnboardingBrandBlue,
-                  startAngle = -90f,
-                  sweepAngle = 90f,
-                  useCenter = false,
-                  topLeft = topLeftOffset,
-                  size = arcSize,
-                  style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
-                )
+                // Live progress arc
+                if (sweepAngle > 0f) {
+                  drawArc(
+                    color = if (isProgramComplete) DashboardCheckInGreen else OnboardingBrandBlue,
+                    startAngle = -90f,
+                    sweepAngle = sweepAngle,
+                    useCenter = false,
+                    topLeft = topLeftOffset,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
+                  )
+                }
               }
 
-              // Center labels inside ring (25% at top: 48px, COMPLETE at top: 100px)
               Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                 Text(
-                  text = stringResource(id = R.string.ojt_progress_percentage),
+                  text = "$progressPercent%",
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
-                    lineHeight = 48.sp,
+                    lineHeight = 44.sp,
                     textAlign = TextAlign.Center,
                   ),
                   color = DashboardTextPrimary,
+                  modifier = Modifier.testTag("ojt_progress_percent_text"),
                 )
 
                 Text(
@@ -228,9 +243,8 @@ fun OjtProgressScreen(
               }
             }
 
-            // 120 / 480 hours
             Text(
-              text = stringResource(id = R.string.ojt_progress_hours_title),
+              text = "$completedHours / $requiredHours hours",
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -239,12 +253,17 @@ fun OjtProgressScreen(
                 textAlign = TextAlign.Center,
               ),
               color = DashboardTextPrimary,
-              modifier = Modifier.fillMaxWidth(),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("ojt_progress_hours_text"),
             )
 
-            // 360 more hours to your next chapter.
             Text(
-              text = stringResource(id = R.string.ojt_progress_hours_subtitle),
+              text = if (isProgramComplete) {
+                stringResource(id = R.string.ojt_progress_pace_completed_hint)
+              } else {
+                "$remainingHours more hours to your next chapter."
+              },
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
@@ -255,16 +274,36 @@ fun OjtProgressScreen(
               color = DashboardTextSecondary,
               modifier = Modifier.fillMaxWidth(),
             )
+
+            attendanceState.pendingHoursText?.let { pendingText ->
+              Box(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(10.dp))
+                  .background(AttendancePendingBadgeBg)
+                  .padding(horizontal = 12.dp, vertical = 5.dp)
+                  .testTag("ojt_progress_pending_badge"),
+              ) {
+                Text(
+                  text = "$pendingText pending supervisor review",
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                  ),
+                  color = AttendancePendingBadgeText,
+                )
+              }
+            }
           }
 
-          // 2. Progress totals (width: 342px; height: 86px; gap: 12px)
+          // 2. Progress totals row
           Row(
             modifier = Modifier
               .fillMaxWidth()
               .testTag("ojt_progress_totals_row"),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            // Completed card (width: 165px; height: 86px; padding: 18px; gap: 4px; background: #E8EFFF; border-radius: 20px)
             Column(
               modifier = Modifier
                 .weight(1f)
@@ -276,7 +315,7 @@ fun OjtProgressScreen(
               verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
               Text(
-                text = stringResource(id = R.string.ojt_progress_completed_hours),
+                text = "$completedHours hrs",
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Bold,
@@ -298,7 +337,6 @@ fun OjtProgressScreen(
               )
             }
 
-            // Remaining card (width: 165px; height: 86px; padding: 18px; gap: 4px; background: #E8EFFF; border-radius: 20px)
             Column(
               modifier = Modifier
                 .weight(1f)
@@ -310,7 +348,7 @@ fun OjtProgressScreen(
               verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
               Text(
-                text = stringResource(id = R.string.ojt_progress_remaining_hours),
+                text = "$remainingHours hrs",
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Bold,
@@ -333,7 +371,133 @@ fun OjtProgressScreen(
             }
           }
 
-          // 3. Your milestones heading (width: 342px; height: 22px; font-weight: 700; font-size: 16px)
+          // 2b. Pace & projected completion card
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(20.dp))
+              .background(if (isProgramComplete) ReportsPerformanceBg else PureWhite)
+              .padding(horizontal = 18.dp, vertical = 15.dp)
+              .testTag("ojt_progress_pace_card"),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = stringResource(id = R.string.ojt_progress_pace_title),
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 14.sp,
+                  lineHeight = 20.sp,
+                ),
+                color = DashboardTextPrimary,
+              )
+
+              if (!isProgramComplete) {
+                Box(
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(DashboardSoftBlueSurface)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                  Text(
+                    text = "~${paceSummary.estimatedWeeksLeft} wks left",
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.SemiBold,
+                      fontSize = 10.sp,
+                      lineHeight = 14.sp,
+                    ),
+                    color = OnboardingBrandBlue,
+                  )
+                }
+              }
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                Text(
+                  text = stringResource(id = R.string.ojt_progress_pace_estimated_finish),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                  ),
+                  color = DashboardTextSecondary,
+                )
+                Text(
+                  text = paceSummary.projectedFinishDate,
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                  ),
+                  color = if (isProgramComplete) DashboardCheckInGreen else DashboardTextPrimary,
+                  modifier = Modifier.testTag("ojt_progress_projected_date"),
+                )
+              }
+
+              Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalAlignment = Alignment.End,
+              ) {
+                Text(
+                  text = stringResource(id = R.string.ojt_progress_pace_weekly_rate),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                  ),
+                  color = DashboardTextSecondary,
+                )
+                Text(
+                  text = if (isProgramComplete) {
+                    "100% done"
+                  } else {
+                    "${paceSummary.weeklyHoursPace.toInt()} hrs/wk"
+                  },
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                  ),
+                  color = OnboardingBrandBlue,
+                )
+              }
+            }
+
+            Text(
+              text = when {
+                isProgramComplete -> stringResource(id = R.string.ojt_progress_pace_completed_hint)
+                paceSummary.isBaselineEstimate -> stringResource(id = R.string.ojt_progress_pace_baseline_hint)
+                else -> stringResource(id = R.string.ojt_progress_pace_live_hint)
+              },
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+              ),
+              color = DashboardTextSecondary,
+            )
+          }
+
+          // 3. Your milestones heading
           Text(
             text = stringResource(id = R.string.ojt_progress_milestones_heading),
             style = TextStyle(
@@ -348,7 +512,7 @@ fun OjtProgressScreen(
               .heightIn(min = 22.dp),
           )
 
-          // 4. OJT milestones card (width: 342px; height: 160px; padding: 14px 18px; gap: 15px; background: #FFFFFF; border-radius: 20px)
+          // 4. Live OJT milestones card
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -359,29 +523,48 @@ fun OjtProgressScreen(
               .testTag("ojt_progress_milestones_card"),
             verticalArrangement = Arrangement.spacedBy(15.dp),
           ) {
-            // Milestone 1: First day, done
             MilestoneRow(
               title = stringResource(id = R.string.ojt_progress_milestone_1_title),
-              description = stringResource(id = R.string.ojt_progress_milestone_1_desc),
-              isCompleted = true,
+              description = if (attendanceState.hasAnyLoggedShift) {
+                stringResource(id = R.string.ojt_progress_milestone_1_desc)
+              } else {
+                "Record your first Time In on the Attendance tab to unlock."
+              },
+              isCompleted = attendanceState.hasAnyLoggedShift,
             )
 
-            // Milestone 2: 100-hour milestone
             MilestoneRow(
               title = stringResource(id = R.string.ojt_progress_milestone_2_title),
-              description = stringResource(id = R.string.ojt_progress_milestone_2_desc),
-              isCompleted = true,
+              description = if (completedHours >= 100) {
+                stringResource(id = R.string.ojt_progress_milestone_2_desc)
+              } else {
+                "${(100 - completedHours).coerceAtLeast(0)} more verified hours to reach 100 hours."
+              },
+              isCompleted = completedHours >= 100,
             )
 
-            // Milestone 3: Halfway there
             MilestoneRow(
               title = stringResource(id = R.string.ojt_progress_milestone_3_title),
-              description = stringResource(id = R.string.ojt_progress_milestone_3_desc),
-              isCompleted = false,
+              description = if (progressPercent >= 50) {
+                "You’ve reached the halfway mark ($halfwayTarget hours)!"
+              } else {
+                "Reach $halfwayTarget verified hours to hit 50%."
+              },
+              isCompleted = progressPercent >= 50,
+            )
+
+            MilestoneRow(
+              title = stringResource(id = R.string.ojt_progress_milestone_4_title),
+              description = if (isProgramComplete) {
+                "All $requiredHours required OJT hours verified."
+              } else {
+                stringResource(id = R.string.ojt_progress_milestone_4_desc)
+              },
+              isCompleted = isProgramComplete,
             )
           }
 
-          // 5. View training reports  → CTA button (width: 342px; height: 50px; background: #245FF2; border-radius: 14px)
+          // 5. View training reports CTA button
           Box(
             modifier = Modifier
               .fillMaxWidth()
@@ -405,6 +588,8 @@ fun OjtProgressScreen(
               color = PureWhite,
             )
           }
+
+          Spacer(modifier = Modifier.height(4.dp))
         }
       }
     }

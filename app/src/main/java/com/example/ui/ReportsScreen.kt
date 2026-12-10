@@ -23,12 +23,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,11 +54,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.data.AttendanceDateUtils
+import com.example.data.AttendanceRecordItem
+import com.example.data.AuthenticatedUser
+import com.example.data.StudentAttendanceUiState
+import com.example.data.YearMonthKey
+import com.example.data.local.AttendanceStatuses
+import com.example.ui.theme.AttendanceAbsentBadgeBg
+import com.example.ui.theme.AttendanceAbsentBadgeText
+import com.example.ui.theme.AttendancePendingBadgeBg
+import com.example.ui.theme.AttendancePendingBadgeText
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
 import com.example.ui.theme.DashboardCheckInGreen
@@ -70,25 +86,24 @@ import com.example.ui.theme.OnboardingBrandBlue
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.ReportsBarLightBlue
 import com.example.ui.theme.ReportsPerformanceBg
+import java.util.Locale
 
-private val DetailedNovemberDates = listOf(
-  R.string.reports_detailed_entry_1_date,
-  R.string.reports_detailed_entry_2_date,
-  R.string.reports_detailed_entry_3_date,
-  R.string.reports_detailed_entry_4_date,
-)
+private const val DETAILED_RECORDS_PAGE_SIZE = 4
 
 /**
  * 11 / Reports & 12 / Detailed records Screen
- * Built to match the Figma specification and mockup, with responsive vertical scrolling for smaller devices.
+ * Live Room-backed monthly summaries, proportional weekly bar chart,
+ * paginated daily logs with task summaries, and an in-app printable DTR preview modal.
  */
 @Composable
 fun ReportsScreen(
+  currentUser: AuthenticatedUser? = null,
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
+  unreadNotificationCount: Int = 0,
   onNavigateToHome: () -> Unit,
   onNavigateToAttendance: () -> Unit,
   onNavigateToProfile: () -> Unit,
   onNavigateToNotifications: () -> Unit,
-  onOpenUnfinishedScreen: (String) -> Unit,
   onBackClick: () -> Unit,
   initialTab: Int = 0,
   modifier: Modifier = Modifier,
@@ -96,7 +111,56 @@ fun ReportsScreen(
   BackHandler(onBack = onBackClick)
 
   val scrollState = rememberScrollState()
-  var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) } // 0 = Summary, 1 = Detailed records
+  var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
+
+  val availableMonths = remember(attendanceState.records) { attendanceState.availableMonths }
+  val defaultMonth = remember(attendanceState.records) {
+    val latestLoggedDate = attendanceState.records.maxByOrNull { it.dateKey }?.dateKey
+    if (latestLoggedDate != null) {
+      AttendanceDateUtils.yearMonthFromDateKey(latestLoggedDate)
+    } else {
+      AttendanceDateUtils.currentYearMonth()
+    }
+  }
+
+  var selectedYear by rememberSaveable { mutableIntStateOf(defaultMonth.year) }
+  var selectedMonth by rememberSaveable { mutableIntStateOf(defaultMonth.monthZeroBased) }
+  val selectedMonthKey = remember(selectedYear, selectedMonth) { YearMonthKey(selectedYear, selectedMonth) }
+
+  var currentPage by rememberSaveable(selectedYear, selectedMonth) { mutableIntStateOf(0) }
+  var showMonthPickerDialog by rememberSaveable { mutableStateOf(false) }
+  var showPrintablePreview by rememberSaveable { mutableStateOf(false) }
+  var previewFocusDetailed by rememberSaveable { mutableStateOf(false) }
+
+  val monthRecords = remember(attendanceState.records, selectedMonthKey) {
+    attendanceState.recordsForMonth(selectedMonthKey)
+  }
+  val weeklyBuckets = remember(attendanceState.records, selectedMonthKey) {
+    attendanceState.weeklyBucketsForMonth(selectedMonthKey)
+  }
+  val loggedMinutes = remember(attendanceState.records, selectedMonthKey) {
+    attendanceState.loggedMinutesForMonth(selectedMonthKey)
+  }
+  val approvedDays = remember(monthRecords) {
+    monthRecords.count { it.status == AttendanceStatuses.PRESENT }
+  }
+  val pendingDays = remember(monthRecords) {
+    monthRecords.count {
+      it.status == AttendanceStatuses.PENDING || it.status == AttendanceStatuses.CHECKED_IN
+    }
+  }
+  val returnedDays = remember(monthRecords) {
+    monthRecords.count { it.status == AttendanceStatuses.REJECTED }
+  }
+  val totalPages = ((monthRecords.size + DETAILED_RECORDS_PAGE_SIZE - 1) / DETAILED_RECORDS_PAGE_SIZE).coerceAtLeast(1)
+  val safePage = currentPage.coerceIn(0, totalPages - 1)
+  val pageStartIndex = safePage * DETAILED_RECORDS_PAGE_SIZE
+  val pageEndIndex = (pageStartIndex + DETAILED_RECORDS_PAGE_SIZE).coerceAtMost(monthRecords.size)
+  val pagedRecords = if (monthRecords.isEmpty()) {
+    emptyList()
+  } else {
+    monthRecords.subList(pageStartIndex, pageEndIndex)
+  }
 
   BoxWithConstraints(
     modifier = modifier
@@ -131,7 +195,7 @@ fun ReportsScreen(
             .widthIn(max = 342.dp),
           verticalArrangement = Arrangement.spacedBy(sectionGapDp),
         ) {
-          // 0. Page header (width: 342px; minHeight: 34px; gap: 10px)
+          // 0. Page header
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -154,21 +218,32 @@ fun ReportsScreen(
             val notificationsTitle = stringResource(id = R.string.cd_notifications)
             Box(
               modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onNavigateToNotifications),
               contentAlignment = Alignment.Center,
             ) {
-              ReportsBellVectorIcon(
-                contentDescription = notificationsTitle,
-                modifier = Modifier
-                  .size(22.dp)
-                  .testTag("reports_bell_icon"),
-              )
+              Box {
+                ReportsBellVectorIcon(
+                  contentDescription = notificationsTitle,
+                  modifier = Modifier
+                    .size(22.dp)
+                    .testTag("reports_bell_icon"),
+                )
+                if (unreadNotificationCount > 0) {
+                  Box(
+                    modifier = Modifier
+                      .align(Alignment.TopEnd)
+                      .size(7.dp)
+                      .clip(CircleShape)
+                      .background(OnboardingBrandBlue)
+                  )
+                }
+              }
             }
           }
 
-          // 1. Report tabs segmented toggle (width: 342px; height: 43px; padding: 4px; background: #E8EFFF; border-radius: 12px)
+          // 1. Report tabs segmented toggle
           val isSummarySelected = selectedTab == 0
           val isDetailedSelected = selectedTab == 1
           Row(
@@ -181,7 +256,6 @@ fun ReportsScreen(
               .testTag("reports_tabs_toggle"),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            // Summary
             Box(
               modifier = Modifier
                 .weight(1f)
@@ -205,7 +279,6 @@ fun ReportsScreen(
               )
             }
 
-            // Detailed records
             Box(
               modifier = Modifier
                 .weight(1f)
@@ -230,9 +303,21 @@ fun ReportsScreen(
             }
           }
 
+          val monthUpperLabel = AttendanceDateUtils.formatUpperMonthYear(selectedMonthKey)
+          val loggedDurationHeadline = if (loggedMinutes <= 0) {
+            "0 hours logged"
+          } else {
+            "${AttendanceDateUtils.formatDuration(loggedMinutes)} logged"
+          }
+          val summarySubtitle = when {
+            monthRecords.isEmpty() -> stringResource(id = R.string.reports_no_records_month)
+            returnedDays > 0 -> "$approvedDays verified · $pendingDays pending · $returnedDays returned"
+            pendingDays > 0 -> "$approvedDays verified · $pendingDays pending review"
+            else -> "$approvedDays days verified · 0 pending"
+          }
+
           if (isSummarySelected) {
             // ==================== SUMMARY VIEW ====================
-            // 2. November hours summary card (width: 342px; minHeight: 115px; padding: 16px 18px; gap: 7px; background: #09245C; border-radius: 20px)
             Column(
               modifier = Modifier
                 .fillMaxWidth()
@@ -243,30 +328,52 @@ fun ReportsScreen(
                 .testTag("reports_november_summary_card"),
               verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-              Text(
-                text = stringResource(id = R.string.reports_month_label),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.SemiBold,
-                  fontSize = 10.sp,
-                  lineHeight = 14.sp,
-                ),
-                color = DashboardProgressLabel,
-              )
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = monthUpperLabel,
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                  ),
+                  color = DashboardProgressLabel,
+                )
+
+                Text(
+                  text = stringResource(id = R.string.reports_detailed_change_month),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                  ),
+                  color = PureWhite,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showMonthPickerDialog = true }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .testTag("reports_summary_change_month"),
+                )
+              }
 
               Text(
-                text = stringResource(id = R.string.reports_hours_logged),
+                text = loggedDurationHeadline,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Bold,
-                  fontSize = 27.sp,
-                  lineHeight = 38.sp,
+                  fontSize = 26.sp,
+                  lineHeight = 36.sp,
                 ),
                 color = PureWhite,
               )
 
               Text(
-                text = stringResource(id = R.string.reports_attendance_summary),
+                text = summarySubtitle,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Medium,
@@ -277,7 +384,8 @@ fun ReportsScreen(
               )
             }
 
-            // 3. Weekly OJT hours card (width: 342px; minHeight: 194px; padding: 16px 18px; gap: 14px; background: #FFFFFF; border-radius: 20px)
+            // 3. Weekly OJT hours card (live normalized bar chart)
+            val maxWeekMinutes = weeklyBuckets.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
             Column(
               modifier = Modifier
                 .fillMaxWidth()
@@ -299,7 +407,6 @@ fun ReportsScreen(
                 color = DashboardTextPrimary,
               )
 
-              // Weekly hours chart (width: 306px; height: 127px; gap: 14px; align-items: flex-end)
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
@@ -307,38 +414,41 @@ fun ReportsScreen(
                 horizontalArrangement = Arrangement.spacedBy(if (isCompactDevice) 8.dp else 14.dp),
                 verticalAlignment = Alignment.Bottom,
               ) {
-                WeeklyBarItem(
-                  hoursText = stringResource(id = R.string.reports_week_1_hours),
-                  weekLabel = stringResource(id = R.string.reports_week_1_label),
-                  barHeight = 50.4.dp,
-                  barColor = ReportsBarLightBlue,
-                  modifier = Modifier.weight(1f),
-                )
-                WeeklyBarItem(
-                  hoursText = stringResource(id = R.string.reports_week_2_hours),
-                  weekLabel = stringResource(id = R.string.reports_week_2_label),
-                  barHeight = 67.2.dp,
-                  barColor = ReportsBarLightBlue,
-                  modifier = Modifier.weight(1f),
-                )
-                WeeklyBarItem(
-                  hoursText = stringResource(id = R.string.reports_week_3_hours),
-                  weekLabel = stringResource(id = R.string.reports_week_3_label),
-                  barHeight = 50.4.dp,
-                  barColor = ReportsBarLightBlue,
-                  modifier = Modifier.weight(1f),
-                )
-                WeeklyBarItem(
-                  hoursText = stringResource(id = R.string.reports_week_4_hours),
-                  weekLabel = stringResource(id = R.string.reports_week_4_label),
-                  barHeight = 84.dp,
-                  barColor = OnboardingBrandBlue,
-                  modifier = Modifier.weight(1f),
-                )
+                weeklyBuckets.forEach { bucket ->
+                  val ratio = (bucket.minutes.toFloat() / maxWeekMinutes.toFloat()).coerceIn(0f, 1f)
+                  val heightDp = if (bucket.minutes <= 0) 8.dp else (16f + ratio * 68f).dp
+                  val isPeak = bucket.minutes > 0 && bucket.minutes == maxWeekMinutes
+                  WeeklyBarItem(
+                    hoursText = bucket.hoursDisplay,
+                    weekLabel = bucket.label,
+                    barHeight = heightDp,
+                    barColor = if (isPeak) OnboardingBrandBlue else ReportsBarLightBlue,
+                    modifier = Modifier.weight(1f),
+                  )
+                }
               }
             }
 
-            // 4. Overall performance card (width: 342px; minHeight: 127px; padding: 16px 18px; gap: 8px; background: #E7F6EF; border-radius: 20px)
+            // 4. Live Overall performance card
+            val hasEvaluation = attendanceState.evaluationCompleted && attendanceState.evaluationScore > 0f
+            val perfKicker = if (hasEvaluation) {
+              stringResource(id = R.string.reports_on_track_label)
+            } else {
+              stringResource(id = R.string.reports_performance_pending_label)
+            }
+            val perfHeadline = if (hasEvaluation) {
+              "${String.format(Locale.US, "%.1f", attendanceState.evaluationScore)} / 5.0"
+            } else if (attendanceState.attendanceRate > 0) {
+              "${attendanceState.attendanceRate}% attendance"
+            } else {
+              stringResource(id = R.string.reports_performance_pending_title)
+            }
+            val perfDescription = if (hasEvaluation) {
+              "Based on your Site Supervisor evaluation and ${attendanceState.attendanceRate}% verified attendance."
+            } else {
+              "${attendanceState.completedHours} verified OJT hours logged so far. Your supervisor rating will appear here once submitted."
+            }
+
             Column(
               modifier = Modifier
                 .fillMaxWidth()
@@ -350,7 +460,7 @@ fun ReportsScreen(
               verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
-                text = stringResource(id = R.string.reports_on_track_label),
+                text = perfKicker,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -361,7 +471,7 @@ fun ReportsScreen(
               )
 
               Text(
-                text = stringResource(id = R.string.reports_performance_score),
+                text = perfHeadline,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Bold,
@@ -372,7 +482,7 @@ fun ReportsScreen(
               )
 
               Text(
-                text = stringResource(id = R.string.reports_performance_description),
+                text = perfDescription,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Normal,
@@ -383,21 +493,23 @@ fun ReportsScreen(
               )
             }
 
-            // 5. Download report button (width: 342px; height: 50px; padding: 15px 16px; background: #245FF2; border-radius: 14px)
-            val downloadReportTitle = stringResource(id = R.string.reports_download_cta)
+            // 5. Open printable report preview button
             Box(
               modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(OnboardingBrandBlue)
-                .clickable { onOpenUnfinishedScreen(downloadReportTitle) }
+                .clickable {
+                  previewFocusDetailed = false
+                  showPrintablePreview = true
+                }
                 .padding(horizontal = 16.dp, vertical = 15.dp)
                 .testTag("download_report_button"),
               contentAlignment = Alignment.Center,
             ) {
               Text(
-                text = downloadReportTitle,
+                text = stringResource(id = R.string.reports_download_cta),
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -409,7 +521,6 @@ fun ReportsScreen(
               )
             }
 
-            // 6. PDF caption (width: 342px; minHeight: 14px)
             Text(
               text = stringResource(id = R.string.reports_pdf_caption),
               style = TextStyle(
@@ -425,7 +536,6 @@ fun ReportsScreen(
             )
           } else {
             // ==================== DETAILED RECORDS VIEW ====================
-            // 2. Month overview card (width: 342px; height: 84px; padding: 14px 18px; gap: 8px; background: #09245C; border-radius: 20px)
             Column(
               modifier = Modifier
                 .fillMaxWidth()
@@ -436,14 +546,13 @@ fun ReportsScreen(
                 .testTag("reports_detailed_month_overview_card"),
               verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              // Month selector row
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(
-                  text = stringResource(id = R.string.reports_month_label),
+                  text = monthUpperLabel,
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -462,17 +571,21 @@ fun ReportsScreen(
                     lineHeight = 15.sp,
                   ),
                   color = PureWhite,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showMonthPickerDialog = true }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .testTag("reports_change_month_button"),
                 )
               }
 
-              // Monthly totals row
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(
-                  text = stringResource(id = R.string.reports_hours_logged),
+                  text = loggedDurationHeadline,
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -483,7 +596,7 @@ fun ReportsScreen(
                 )
 
                 Text(
-                  text = stringResource(id = R.string.reports_detailed_records_count),
+                  text = "${monthRecords.size} records",
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Medium,
@@ -495,18 +608,24 @@ fun ReportsScreen(
               }
             }
 
-            // 3. Attendance records card (width: 342px; minHeight: 346px; padding: 16px 18px; gap: 12px; background: #FFFFFF; border-radius: 20px)
+            // 3. Live Attendance records card with dynamic status badge & pagination
+            val (badgeLabel, badgeBg, badgeText) = when {
+              monthRecords.isEmpty() -> Triple("No logs", DashboardSoftBlueSurface, OnboardingBrandBlue)
+              returnedDays > 0 -> Triple("Action needed", AttendanceAbsentBadgeBg, AttendanceAbsentBadgeText)
+              pendingDays > 0 -> Triple("Pending review", AttendancePendingBadgeBg, AttendancePendingBadgeText)
+              else -> Triple("All verified", ReportsPerformanceBg, DashboardCheckInGreen)
+            }
+
             Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 346.dp)
+                .heightIn(min = 240.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(PureWhite)
                 .padding(horizontal = 18.dp, vertical = 16.dp)
                 .testTag("reports_detailed_records_card"),
               verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              // Records heading row
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
@@ -525,74 +644,108 @@ fun ReportsScreen(
                   color = DashboardTextPrimary,
                 )
 
-                // All present badge (padding: 3px 8px; background: #E7F6EF; border-radius: 6px)
                 Box(
                   modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(ReportsPerformanceBg)
+                    .background(badgeBg)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                   contentAlignment = Alignment.Center,
                 ) {
                   Text(
-                    text = stringResource(id = R.string.reports_detailed_all_present_badge),
+                    text = badgeLabel,
                     style = TextStyle(
                       fontFamily = InterFontFamily,
                       fontWeight = FontWeight.SemiBold,
                       fontSize = 10.sp,
                       lineHeight = 14.sp,
                     ),
-                    color = DashboardCheckInGreen,
+                    color = badgeText,
                   )
                 }
               }
 
-              // Daily entries column
-              Column(
-                modifier = Modifier.fillMaxWidth(),
-              ) {
-                DetailedNovemberDates.forEach { dateResId ->
-                  DetailedRecordEntryRow(
-                    dateText = stringResource(id = dateResId),
-                    hoursText = stringResource(id = R.string.reports_detailed_entry_hours),
-                    shiftText = stringResource(id = R.string.reports_detailed_entry_shift),
-                  )
-                }
-              }
-
-              // Record pagination row
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 15.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
+              if (pagedRecords.isEmpty()) {
                 Text(
-                  text = stringResource(id = R.string.reports_detailed_pagination_info),
+                  text = stringResource(id = R.string.reports_no_records_month),
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
                   ),
                   color = DashboardTextSecondary,
+                  modifier = Modifier.padding(vertical = 14.dp),
                 )
+              } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  pagedRecords.forEach { rec ->
+                    DetailedRecordEntryRow(record = rec)
+                  }
+                }
 
-                Text(
-                  text = stringResource(id = R.string.reports_detailed_next_records),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                  ),
-                  color = OnboardingBrandBlue,
-                )
+                // Live pagination row
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 32.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = "Showing ${pageStartIndex + 1}–$pageEndIndex of ${monthRecords.size}",
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.Normal,
+                      fontSize = 10.sp,
+                      lineHeight = 14.sp,
+                    ),
+                    color = DashboardTextSecondary,
+                  )
+
+                  Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    if (safePage > 0) {
+                      Text(
+                        text = stringResource(id = R.string.reports_pagination_prev),
+                        style = TextStyle(
+                          fontFamily = InterFontFamily,
+                          fontWeight = FontWeight.SemiBold,
+                          fontSize = 11.sp,
+                          lineHeight = 15.sp,
+                        ),
+                        color = OnboardingBrandBlue,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(6.dp))
+                          .clickable { currentPage = (safePage - 1).coerceAtLeast(0) }
+                          .padding(horizontal = 4.dp, vertical = 4.dp)
+                          .testTag("reports_pagination_prev_button"),
+                      )
+                    }
+                    if (safePage < totalPages - 1) {
+                      Text(
+                        text = stringResource(id = R.string.reports_pagination_next),
+                        style = TextStyle(
+                          fontFamily = InterFontFamily,
+                          fontWeight = FontWeight.SemiBold,
+                          fontSize = 11.sp,
+                          lineHeight = 15.sp,
+                        ),
+                        color = OnboardingBrandBlue,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(6.dp))
+                          .clickable { currentPage = (safePage + 1).coerceAtMost(totalPages - 1) }
+                          .padding(horizontal = 4.dp, vertical = 4.dp)
+                          .testTag("reports_pagination_next_button"),
+                      )
+                    }
+                  }
+                }
               }
             }
 
-            // 4. Export records section (gap: 8px)
-            val downloadRecordsTitle = stringResource(id = R.string.reports_detailed_download_cta)
+            // 4. Open printable DTR preview CTA
             Column(
               modifier = Modifier.fillMaxWidth(),
               verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -600,15 +753,18 @@ fun ReportsScreen(
               Box(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(44.dp)
+                  .height(48.dp)
                   .clip(RoundedCornerShape(14.dp))
                   .background(OnboardingBrandBlue)
-                  .clickable { onOpenUnfinishedScreen(downloadRecordsTitle) }
+                  .clickable {
+                    previewFocusDetailed = true
+                    showPrintablePreview = true
+                  }
                   .testTag("download_detailed_records_button"),
                 contentAlignment = Alignment.Center,
               ) {
                 Text(
-                  text = downloadRecordsTitle,
+                  text = stringResource(id = R.string.reports_detailed_download_cta),
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -654,7 +810,6 @@ fun ReportsScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Home
         ReportsBottomNavItem(
           label = stringResource(id = R.string.nav_home),
           isSelected = false,
@@ -669,7 +824,6 @@ fun ReportsScreen(
           )
         }
 
-        // Attendance
         ReportsBottomNavItem(
           label = stringResource(id = R.string.nav_attendance),
           isSelected = false,
@@ -684,7 +838,6 @@ fun ReportsScreen(
           )
         }
 
-        // Reports (active)
         ReportsBottomNavItem(
           label = stringResource(id = R.string.nav_reports),
           isSelected = true,
@@ -699,7 +852,6 @@ fun ReportsScreen(
           )
         }
 
-        // Profile
         ReportsBottomNavItem(
           label = stringResource(id = R.string.nav_profile),
           isSelected = false,
@@ -715,15 +867,131 @@ fun ReportsScreen(
         }
       }
     }
+
+    if (showMonthPickerDialog) {
+      ReportsMonthPickerDialog(
+        months = availableMonths,
+        selectedMonth = selectedMonthKey,
+        onSelectMonth = { chosen ->
+          selectedYear = chosen.year
+          selectedMonth = chosen.monthZeroBased
+          currentPage = 0
+          showMonthPickerDialog = false
+        },
+        onDismiss = { showMonthPickerDialog = false },
+      )
+    }
+
+    if (showPrintablePreview) {
+      PrintableReportPreviewDialog(
+        currentUser = currentUser,
+        attendanceState = attendanceState,
+        monthKey = selectedMonthKey,
+        focusDetailedLog = previewFocusDetailed,
+        onDismiss = { showPrintablePreview = false },
+      )
+    }
+  }
+}
+
+@Composable
+private fun ReportsMonthPickerDialog(
+  months: List<YearMonthKey>,
+  selectedMonth: YearMonthKey,
+  onSelectMonth: (YearMonthKey) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  Dialog(onDismissRequest = onDismiss) {
+    Surface(
+      shape = RoundedCornerShape(20.dp),
+      color = PureWhite,
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("reports_month_picker_dialog"),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Text(
+          text = stringResource(id = R.string.reports_choose_month_title),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+          ),
+          color = DashboardTextPrimary,
+        )
+
+        months.forEach { month ->
+          val isSelected = month.storageKey == selectedMonth.storageKey
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(if (isSelected) DashboardSoftBlueSurface else DashboardBg)
+              .clickable { onSelectMonth(month) }
+              .padding(horizontal = 14.dp, vertical = 12.dp)
+              .testTag("reports_month_option_${month.storageKey}"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = month.displayLabel(),
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 13.sp,
+              ),
+              color = if (isSelected) OnboardingBrandBlue else DashboardTextPrimary,
+            )
+            if (isSelected) {
+              Text(
+                text = "Selected",
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.SemiBold,
+                  fontSize = 11.sp,
+                ),
+                color = OnboardingBrandBlue,
+              )
+            }
+          }
+        }
+      }
+    }
   }
 }
 
 @Composable
 private fun DetailedRecordEntryRow(
-  dateText: String,
-  hoursText: String,
-  shiftText: String,
+  record: AttendanceRecordItem,
 ) {
+  val dateText = AttendanceDateUtils.formatHistoryRowDate(record.dateKey)
+  val statusLabel = when (record.status) {
+    AttendanceStatuses.PRESENT -> "Verified"
+    AttendanceStatuses.PENDING -> "Pending"
+    AttendanceStatuses.CHECKED_IN -> "Checked in"
+    AttendanceStatuses.REJECTED -> "Returned"
+    else -> "Absent"
+  }
+  val hoursColor = when (record.status) {
+    AttendanceStatuses.PRESENT -> OnboardingBrandBlue
+    AttendanceStatuses.PENDING -> AttendancePendingBadgeText
+    AttendanceStatuses.REJECTED -> AttendanceAbsentBadgeText
+    else -> DashboardTextSecondary
+  }
+  val hoursText = if (record.creditedMinutes > 0) {
+    "${record.durationDisplay} · $statusLabel"
+  } else {
+    statusLabel
+  }
+  val shiftText = "Time in ${record.timeInDisplay} · Time out ${record.timeOutDisplay}"
+
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -757,10 +1025,10 @@ private fun DetailedRecordEntryRow(
           style = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
           ),
-          color = OnboardingBrandBlue,
+          color = hoursColor,
         )
       }
 
@@ -774,6 +1042,21 @@ private fun DetailedRecordEntryRow(
         ),
         color = DashboardTextSecondary,
       )
+
+      record.taskLog?.takeIf { it.isNotBlank() }?.let { task ->
+        Text(
+          text = "Tasks: $task",
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+          ),
+          color = DashboardTextPrimary,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
     }
 
     Box(
@@ -1094,7 +1377,6 @@ private fun ReportsScreenPreview() {
       onNavigateToAttendance = {},
       onNavigateToProfile = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
     )
   }
@@ -1109,7 +1391,6 @@ private fun ReportsDetailedRecordsPreview() {
       onNavigateToAttendance = {},
       onNavigateToProfile = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
       initialTab = 1,
     )

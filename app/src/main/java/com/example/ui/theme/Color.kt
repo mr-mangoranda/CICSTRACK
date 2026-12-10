@@ -81,3 +81,38 @@ val HistoryRecordDivider = Color(0xFFEBF0F8)
 val SurfaceLight = Color(0xFFF6F9FF)
 val OnSurfaceDark = Color(0xFF0A1E46)
 val OnSurfaceVariantBlue = Color(0xFF4A608A)
+
+// SS 03 / Supervisor Dashboard & SS 04 / Attendance Queue Figma Tokens
+val SupervisorCompanyLabel = Color(0xFFBDD0FF)
+val SupervisorStatLabel = Color(0xFFBDD1FF)
+val SupervisorProgressTrack = Color(0xFFE3EBFA)
+val SignInErrorRed = Color(0xFFD92D20)
+
+// SS 07 / Intern details & SS 08 / Evaluate intern Figma Tokens
+val InternDetailsTrackBg = Color(0xFF294A83)
+val InternDetailsTrackFill = Color(0xFF7AA4FF)
+val InternDetailsProgressSummary = Color(0xFFD8E4FF)
+val EvalStarGold = Color(0xFFFFD277)
+val EvalStarInactive = Color(0xFF6B85B2)
+
+// SS 09 / Reports & SS 10 / Profile & settings Figma Tokens
+val SupervisorReportsBarLightBlue = Color(0xFF8EB0FF)
+val SupervisorAttendanceRateGreen = Color(0xFF167650)
+val SupervisorLogoutBg = Color(0xFFFFF0F1)
+val SupervisorLogoutText = Color(0xFFB33347)
+
+// OC 10 / Coordinator Reports Figma Token
+val CoordinatorReportsBarLightBlue = Color(0xFF8AA9FF)
+
+// Live Attendance Status & Verification Tokens
+val AttendancePendingBadgeBg = Color(0xFFFFF4E5)
+val AttendancePendingBadgeText = Color(0xFFB5660A)
+val AttendanceAbsentBadgeBg = Color(0xFFFFEFEF)
+val AttendanceAbsentBadgeText = Color(0xFFC4322B)
+val AttendanceCheckedInBadgeBg = Color(0xFFE8EFFF)
+val AttendanceCheckedInBadgeText = Color(0xFF245FF2)
+val AttendanceTodayOutline = Color(0xFF9DB9FF)
+
+
+
+

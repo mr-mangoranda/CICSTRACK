@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,9 +51,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.StudentAttendanceUiState
+import com.example.ui.theme.AttendancePendingBadgeBg
+import com.example.ui.theme.AttendancePendingBadgeText
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
 import com.example.ui.theme.DashboardCheckInGreen
+import com.example.ui.theme.DashboardSoftBlueSurface
 import com.example.ui.theme.DashboardTextPrimary
 import com.example.ui.theme.DashboardTextSecondary
 import com.example.ui.theme.InterFontFamily
@@ -60,22 +68,22 @@ import com.example.ui.theme.ReportsPerformanceBg
 
 /**
  * 10 / Host training establishment Screen
- * Matches the Figma CSS specification and visual mockup.
- * Responsive for both standard (390x844) and smaller devices with vertical scrolling in Screen body.
+ * Live Room-backed placement, office address, schedule, and Site Supervisor profile dialog.
  */
 @Composable
 fun HostTrainingEstablishmentScreen(
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
   onNavigateToHome: () -> Unit,
   onNavigateToAttendance: () -> Unit,
   onNavigateToReports: () -> Unit,
   onNavigateToProfile: () -> Unit,
-  onOpenUnfinishedScreen: (String) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBackClick)
 
   val scrollState = rememberScrollState()
+  var showSupervisorProfileDialog by rememberSaveable { mutableStateOf(false) }
 
   BoxWithConstraints(
     modifier = modifier
@@ -110,7 +118,7 @@ fun HostTrainingEstablishmentScreen(
             .widthIn(max = 342.dp),
           verticalArrangement = Arrangement.spacedBy(sectionGapDp),
         ) {
-          // 0. Page header (width: 342px; height: 31px; gap: 10px)
+          // 0. Page header
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -121,8 +129,8 @@ fun HostTrainingEstablishmentScreen(
           ) {
             Box(
               modifier = Modifier
-                .size(26.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onBackClick)
                 .testTag("hte_back_button"),
               contentAlignment = Alignment.CenterStart,
@@ -146,7 +154,7 @@ fun HostTrainingEstablishmentScreen(
             )
           }
 
-          // 1. Training establishment campus photo (width: 342px; height: 172px; border-radius: 20px)
+          // 1. Training establishment campus photo
           Image(
             painter = painterResource(id = R.drawable.training_establishment_campus),
             contentDescription = stringResource(id = R.string.cd_hte_campus_photo),
@@ -158,155 +166,253 @@ fun HostTrainingEstablishmentScreen(
               .testTag("hte_campus_image"),
           )
 
-          // 2. Company identity (width: 342px; height: 57px; gap: 5px)
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = 57.dp)
-              .testTag("hte_company_identity"),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-          ) {
-            Text(
-              text = stringResource(id = R.string.hte_company_name),
-              style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 25.sp,
-                lineHeight = 35.sp,
-              ),
-              color = DashboardTextPrimary,
-            )
-
-            Text(
-              text = stringResource(id = R.string.hte_company_subtitle),
-              style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-              ),
-              color = DashboardTextSecondary,
-            )
-          }
-
-          // 3. Active placement card (width: 342px; height: 96px; padding: 16px 18px; gap: 8px; background: #E7F6EF; border-radius: 20px)
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = 96.dp)
-              .clip(RoundedCornerShape(20.dp))
-              .background(ReportsPerformanceBg)
-              .padding(horizontal = 18.dp, vertical = 16.dp)
-              .testTag("hte_active_placement_card"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            // Placement status row (gap: 10px)
-            Row(
+          if (!attendanceState.isPlaced) {
+            // Clean Placement Pending state for newly created unassigned students
+            Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 22.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .clip(RoundedCornerShape(20.dp))
+                .background(AttendancePendingBadgeBg)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .testTag("hte_unassigned_card"),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              OjtVerifiedShieldIcon(modifier = Modifier.size(22.dp))
+              Text(
+                text = stringResource(id = R.string.hte_unassigned_title),
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 18.sp,
+                  lineHeight = 24.sp,
+                ),
+                color = AttendancePendingBadgeText,
+              )
+              Text(
+                text = stringResource(id = R.string.hte_unassigned_body),
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 12.sp,
+                  lineHeight = 18.sp,
+                ),
+                color = DashboardTextPrimary,
+              )
+            }
+
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(PureWhite)
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+              verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+              HteDetailRow(
+                label = stringResource(id = R.string.hte_coordinator_contact_label),
+                value = attendanceState.coordinatorName,
+                icon = {
+                  OjtUserVectorIcon(
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier.size(22.dp),
+                  )
+                },
+              )
+              HteDetailRow(
+                label = "Coordinator email",
+                value = attendanceState.coordinatorEmail,
+                icon = {
+                  HtePhoneVectorIcon(
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier.size(22.dp),
+                  )
+                },
+              )
+            }
+          } else {
+            // 2. Live Company identity
+            val companyName = attendanceState.establishmentName ?: stringResource(id = R.string.hte_company_name)
+            val departmentText = attendanceState.department?.takeIf { it.isNotBlank() } ?: "IT & Development"
+            val companySubtitle = attendanceState.placementScheduleDisplay?.let { schedule ->
+              "$departmentText · $schedule"
+            } ?: departmentText
+
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 57.dp)
+                .testTag("hte_company_identity"),
+              verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+              Text(
+                text = companyName,
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 24.sp,
+                  lineHeight = 32.sp,
+                ),
+                color = DashboardTextPrimary,
+              )
 
               Text(
-                text = stringResource(id = R.string.hte_active_placement_title),
+                text = companySubtitle,
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 12.sp,
+                  lineHeight = 17.sp,
+                ),
+                color = DashboardTextSecondary,
+              )
+            }
+
+            // 3. Live Active placement card
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(ReportsPerformanceBg)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .testTag("hte_active_placement_card"),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                OjtVerifiedShieldIcon(modifier = Modifier.size(22.dp))
+
+                Text(
+                  text = stringResource(id = R.string.hte_active_placement_title),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                  ),
+                  color = DashboardCheckInGreen,
+                )
+              }
+
+              Text(
+                text = "${attendanceState.program} · ${attendanceState.requiredHours}-hour OJT program",
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 12.sp,
+                  lineHeight = 17.sp,
+                ),
+                color = DashboardTextPrimary,
+              )
+            }
+
+            // 4. Live Company contact details card
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 187.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(PureWhite)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .testTag("hte_contact_details_card"),
+              verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+              HteDetailRow(
+                label = stringResource(id = R.string.hte_office_address_label),
+                value = attendanceState.establishmentAddress?.takeIf { it.isNotBlank() }
+                  ?: stringResource(id = R.string.hte_office_address_value),
+                icon = {
+                  HtePinVectorIcon(
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier.size(22.dp),
+                  )
+                },
+              )
+
+              HteDetailRow(
+                label = stringResource(id = R.string.hte_site_supervisor_label),
+                value = attendanceState.supervisorName?.takeIf { it.isNotBlank() }
+                  ?: "Pending supervisor assignment",
+                icon = {
+                  OjtUserVectorIcon(
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier.size(22.dp),
+                  )
+                },
+              )
+
+              HteDetailRow(
+                label = "Supervisor contact",
+                value = attendanceState.supervisorEmail?.takeIf { it.isNotBlank() }
+                  ?: attendanceState.coordinatorEmail,
+                icon = {
+                  HtePhoneVectorIcon(
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier.size(22.dp),
+                  )
+                },
+              )
+            }
+
+            // 5. View supervisor profile button (opens real modal dialog)
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(OnboardingBrandBlue)
+                .clickable { showSupervisorProfileDialog = true }
+                .padding(horizontal = 16.dp, vertical = 15.dp)
+                .testTag("hte_view_supervisor_button"),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(
+                text = stringResource(id = R.string.hte_view_supervisor_cta),
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
                   fontSize = 14.sp,
                   lineHeight = 20.sp,
+                  textAlign = TextAlign.Center,
                 ),
-                color = DashboardCheckInGreen,
+                color = PureWhite,
               )
             }
 
-            // BS Information Technology / 480-hour OJT program
-            Text(
-              text = stringResource(id = R.string.hte_active_placement_program),
-              style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-              ),
-              color = DashboardTextPrimary,
-            )
-          }
-
-          // 4. Company contact details card (width: 342px; height: 187px; padding: 16px 18px; gap: 16px; background: #FFFFFF; border-radius: 20px)
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = 187.dp)
-              .clip(RoundedCornerShape(20.dp))
-              .background(PureWhite)
-              .padding(horizontal = 18.dp, vertical = 16.dp)
-              .testTag("hte_contact_details_card"),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-          ) {
-            // Office address row
-            HteDetailRow(
-              label = stringResource(id = R.string.hte_office_address_label),
-              value = stringResource(id = R.string.hte_office_address_value),
-              icon = {
-                HtePinVectorIcon(
-                  color = OnboardingBrandBlue,
-                  modifier = Modifier.size(22.dp),
-                )
-              },
-            )
-
-            // Site supervisor row
-            HteDetailRow(
-              label = stringResource(id = R.string.hte_site_supervisor_label),
-              value = stringResource(id = R.string.hte_site_supervisor_value),
-              icon = {
-                OjtUserVectorIcon(
-                  color = OnboardingBrandBlue,
-                  modifier = Modifier.size(22.dp),
-                )
-              },
-            )
-
-            // Contact number row
-            HteDetailRow(
-              label = stringResource(id = R.string.hte_contact_number_label),
-              value = stringResource(id = R.string.hte_contact_number_value),
-              icon = {
-                HtePhoneVectorIcon(
-                  color = OnboardingBrandBlue,
-                  modifier = Modifier.size(22.dp),
-                )
-              },
-            )
-          }
-
-          // 5. View supervisor profile  → button (width: 342px; height: 50px; background: #245FF2; border-radius: 14px)
-          val supervisorProfileTitle = stringResource(id = R.string.hte_site_supervisor_label)
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(50.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .background(OnboardingBrandBlue)
-              .clickable { onOpenUnfinishedScreen(supervisorProfileTitle) }
-              .padding(horizontal = 16.dp, vertical = 15.dp)
-              .testTag("hte_view_supervisor_button"),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text(
-              text = stringResource(id = R.string.hte_view_supervisor_cta),
-              style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-              ),
-              color = PureWhite,
-            )
+            // Coordinator quick-reference footer card
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(DashboardSoftBlueSurface)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+              verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+              Text(
+                text = stringResource(id = R.string.hte_coordinator_contact_label).uppercase(),
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.SemiBold,
+                  fontSize = 10.sp,
+                  lineHeight = 14.sp,
+                ),
+                color = OnboardingBrandBlue,
+              )
+              Text(
+                text = "${attendanceState.coordinatorName} · ${attendanceState.coordinatorEmail}",
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 12.sp,
+                  lineHeight = 17.sp,
+                ),
+                color = DashboardTextPrimary,
+              )
+            }
           }
         }
       }
@@ -328,7 +434,6 @@ fun HostTrainingEstablishmentScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Home (active)
         HteBottomNavItem(
           label = stringResource(id = R.string.nav_home),
           isSelected = true,
@@ -343,7 +448,6 @@ fun HostTrainingEstablishmentScreen(
           )
         }
 
-        // Attendance
         HteBottomNavItem(
           label = stringResource(id = R.string.nav_attendance),
           isSelected = false,
@@ -358,7 +462,6 @@ fun HostTrainingEstablishmentScreen(
           )
         }
 
-        // Reports
         HteBottomNavItem(
           label = stringResource(id = R.string.nav_reports),
           isSelected = false,
@@ -373,7 +476,6 @@ fun HostTrainingEstablishmentScreen(
           )
         }
 
-        // Profile
         HteBottomNavItem(
           label = stringResource(id = R.string.nav_profile),
           isSelected = false,
@@ -388,6 +490,13 @@ fun HostTrainingEstablishmentScreen(
           )
         }
       }
+    }
+
+    if (showSupervisorProfileDialog) {
+      SupervisorProfileDialog(
+        attendanceState = attendanceState,
+        onDismiss = { showSupervisorProfileDialog = false },
+      )
     }
   }
 }
@@ -569,7 +678,6 @@ private fun HostTrainingEstablishmentScreenPreview() {
       onNavigateToAttendance = {},
       onNavigateToReports = {},
       onNavigateToProfile = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
     )
   }

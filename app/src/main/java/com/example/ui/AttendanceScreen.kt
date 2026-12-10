@@ -24,12 +24,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +59,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AttendanceActionResult
+import com.example.data.AttendanceDateUtils
+import com.example.data.AttendanceRecordItem
+import com.example.data.StudentAttendanceUiState
+import com.example.data.TaskLogUpdateResult
+import com.example.data.YearMonthKey
+import com.example.data.local.AttendanceStatuses
+import com.example.ui.theme.AttendanceAbsentBadgeBg
+import com.example.ui.theme.AttendanceAbsentBadgeText
+import com.example.ui.theme.AttendanceCheckedInBadgeBg
+import com.example.ui.theme.AttendanceCheckedInBadgeText
+import com.example.ui.theme.AttendancePendingBadgeBg
+import com.example.ui.theme.AttendancePendingBadgeText
+import com.example.ui.theme.AttendanceTodayOutline
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
 import com.example.ui.theme.DashboardCheckInGreen
@@ -70,120 +87,47 @@ import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.OnboardingBrandBlue
 import com.example.ui.theme.PureWhite
 
-private data class CalendarCell(
-  val text: String,
-  val isSelected: Boolean = false,
-  val isBold: Boolean = false,
-)
-
-private val November2026Weeks: List<List<CalendarCell>> = listOf(
-  // Week 0
-  listOf(
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell("1"),
-  ),
-  // Week 1
-  listOf(
-    CalendarCell("2"),
-    CalendarCell("3"),
-    CalendarCell("4"),
-    CalendarCell("5"),
-    CalendarCell("6"),
-    CalendarCell("7"),
-    CalendarCell("8"),
-  ),
-  // Week 2
-  listOf(
-    CalendarCell("9"),
-    CalendarCell("10"),
-    CalendarCell("11"),
-    CalendarCell("12"),
-    CalendarCell("13"),
-    CalendarCell("14"),
-    CalendarCell("15"),
-  ),
-  // Week 3
-  listOf(
-    CalendarCell("16"),
-    CalendarCell("17"),
-    CalendarCell("18"),
-    CalendarCell("19"),
-    CalendarCell("20"),
-    CalendarCell("21"),
-    CalendarCell("22"),
-  ),
-  // Week 4
-  listOf(
-    CalendarCell("23", isBold = true),
-    CalendarCell("24", isSelected = true),
-    CalendarCell("25"),
-    CalendarCell("26"),
-    CalendarCell("27"),
-    CalendarCell("28"),
-    CalendarCell("29"),
-  ),
-  // Week 5
-  listOf(
-    CalendarCell("30", isBold = true),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-    CalendarCell(""),
-  ),
-)
-
-private data class HistoryDayEntry(
-  val dateLabelRes: Int,
-  val timeInRes: Int,
-  val timeOutRes: Int,
-)
-
-private val OctoberHistoryEntries = listOf(
-  HistoryDayEntry(
-    dateLabelRes = R.string.attendance_history_day_1_date,
-    timeInRes = R.string.attendance_history_day_1_in,
-    timeOutRes = R.string.attendance_history_day_1_out,
-  ),
-  HistoryDayEntry(
-    dateLabelRes = R.string.attendance_history_day_2_date,
-    timeInRes = R.string.attendance_history_day_2_in,
-    timeOutRes = R.string.attendance_history_day_2_out,
-  ),
-  HistoryDayEntry(
-    dateLabelRes = R.string.attendance_history_day_3_date,
-    timeInRes = R.string.attendance_history_day_3_in,
-    timeOutRes = R.string.attendance_history_day_3_out,
-  ),
-  HistoryDayEntry(
-    dateLabelRes = R.string.attendance_history_day_4_date,
-    timeInRes = R.string.attendance_history_day_4_in,
-    timeOutRes = R.string.attendance_history_day_4_out,
-  ),
-  HistoryDayEntry(
-    dateLabelRes = R.string.attendance_history_day_5_date,
-    timeInRes = R.string.attendance_history_day_5_in,
-    timeOutRes = R.string.attendance_history_day_5_out,
-  ),
-)
-
 /**
- * 06 / Attendance Screen (with both "This month" and "History" views)
- * Responsive for both standard (390x844) and smaller devices with smooth vertical scrolling in Screen body.
+ * 06 / Attendance Screen (Live Room-backed "This month" calendar & "History" views)
+ * Supports interactive month switching, clickable calendar days, GPS-verified Time In / Time Out
+ * with graceful fallback, and supervisor pending-review lifecycle.
  */
 @Composable
 fun AttendanceScreen(
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
+  onRecordTimeIn: (
+    verificationMode: String,
+    latitude: Double?,
+    longitude: Double?,
+    note: String?,
+    onResult: (AttendanceActionResult) -> Unit,
+  ) -> Unit = { _, _, _, _, _ -> },
+  onRecordTimeOut: (
+    verificationMode: String,
+    latitude: Double?,
+    longitude: Double?,
+    note: String?,
+    taskLog: String?,
+    onResult: (AttendanceActionResult) -> Unit,
+  ) -> Unit = { _, _, _, _, _, _ -> },
+  onResubmitReturnedAttendance: (
+    recordId: Long,
+    verificationMode: String,
+    latitude: Double?,
+    longitude: Double?,
+    note: String?,
+    taskLog: String?,
+    onResult: (AttendanceActionResult) -> Unit,
+  ) -> Unit = { _, _, _, _, _, _, _ -> },
+  onUpdateTaskLog: (
+    recordId: Long,
+    taskLog: String,
+    onResult: (TaskLogUpdateResult) -> Unit,
+  ) -> Unit = { _, _, _ -> },
   onNavigateToHome: () -> Unit,
   onNavigateToReports: () -> Unit,
   onNavigateToProfile: () -> Unit,
   onNavigateToNotifications: () -> Unit,
-  onOpenUnfinishedScreen: (String) -> Unit,
   onBackClick: () -> Unit,
   initialTab: Int = 0,
   modifier: Modifier = Modifier,
@@ -192,6 +136,53 @@ fun AttendanceScreen(
 
   val scrollState = rememberScrollState()
   var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) } // 0 = This month, 1 = History
+
+  val initialCurrentMonth = remember { AttendanceDateUtils.currentYearMonth() }
+  val initialPrevMonth = remember(initialCurrentMonth) { initialCurrentMonth.plusMonths(-1) }
+
+  var calendarYear by rememberSaveable { mutableIntStateOf(initialCurrentMonth.year) }
+  var calendarMonth by rememberSaveable { mutableIntStateOf(initialCurrentMonth.monthZeroBased) }
+  var selectedDateKey by rememberSaveable { mutableStateOf(attendanceState.todayDateKey) }
+
+  var historyYear by rememberSaveable { mutableIntStateOf(initialPrevMonth.year) }
+  var historyMonth by rememberSaveable { mutableIntStateOf(initialPrevMonth.monthZeroBased) }
+
+  var activeVerifyMode by remember { mutableStateOf<AttendanceCheckMode?>(null) }
+  var resubmitRecordTarget by remember { mutableStateOf<AttendanceRecordItem?>(null) }
+  var editTaskLogTarget by remember { mutableStateOf<AttendanceRecordItem?>(null) }
+  var feedbackBanner by rememberSaveable { mutableStateOf<String?>(null) }
+
+  val displayedCalendarMonth = YearMonthKey(calendarYear, calendarMonth)
+  val displayedHistoryMonth = YearMonthKey(historyYear, historyMonth)
+  val todayKey = attendanceState.todayDateKey
+  val recordsByDate = attendanceState.recordsByDate
+
+  val calendarWeeks = remember(displayedCalendarMonth) {
+    AttendanceDateUtils.buildMonthGrid(displayedCalendarMonth)
+  }
+  val calendarMonthRecords = remember(attendanceState.records, displayedCalendarMonth) {
+    attendanceState.recordsForMonth(displayedCalendarMonth)
+  }
+  val monthPresentCount = calendarMonthRecords.count { it.status == AttendanceStatuses.PRESENT }
+  val monthAbsentCount = calendarMonthRecords.count { it.status == AttendanceStatuses.ABSENT }
+  val monthPendingCount = calendarMonthRecords.count {
+    it.status == AttendanceStatuses.PENDING || it.status == AttendanceStatuses.CHECKED_IN
+  }
+
+  val historyMonthRecords = remember(attendanceState.records, displayedHistoryMonth) {
+    attendanceState.recordsForMonth(displayedHistoryMonth)
+  }
+  val historyPresentCount = historyMonthRecords.count { it.status == AttendanceStatuses.PRESENT }
+  val historyAbsentCount = historyMonthRecords.count { it.status == AttendanceStatuses.ABSENT }
+  val historyRateText = if (historyPresentCount + historyAbsentCount > 0) {
+    val pct = ((historyPresentCount * 100f) / (historyPresentCount + historyAbsentCount)).toInt()
+    "$pct%"
+  } else {
+    "—"
+  }
+
+  val selectedDayRecord = recordsByDate[selectedDateKey]
+  val todayRecord = attendanceState.todayRecord
 
   BoxWithConstraints(
     modifier = modifier
@@ -226,7 +217,7 @@ fun AttendanceScreen(
             .widthIn(max = 342.dp),
           verticalArrangement = Arrangement.spacedBy(sectionGapDp),
         ) {
-          // 0. Page header (width: 342px; minHeight: 34px; gap: 10px)
+          // 0. Page header
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -249,8 +240,8 @@ fun AttendanceScreen(
             val notificationsTitle = stringResource(id = R.string.cd_notifications)
             Box(
               modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onNavigateToNotifications),
               contentAlignment = Alignment.Center,
             ) {
@@ -263,7 +254,7 @@ fun AttendanceScreen(
             }
           }
 
-          // 1. Attendance views segmented toggle (width: 342px; height: 43px; padding: 4px; background: #E8EFFF; border-radius: 12px)
+          // 1. Attendance views segmented toggle
           val isThisMonthSelected = selectedTab == 0
           val isHistorySelected = selectedTab == 1
           Row(
@@ -276,7 +267,6 @@ fun AttendanceScreen(
               .testTag("attendance_views_toggle"),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            // This month
             Box(
               modifier = Modifier
                 .weight(1f)
@@ -300,7 +290,6 @@ fun AttendanceScreen(
               )
             }
 
-            // History
             Box(
               modifier = Modifier
                 .weight(1f)
@@ -326,8 +315,8 @@ fun AttendanceScreen(
           }
 
           if (isThisMonthSelected) {
-            // ==================== THIS MONTH VIEW ====================
-            // 2. November 2026 calendar card (width: 342px; minHeight: 272px; padding: 18px; gap: 5px; background: #FFFFFF; border-radius: 20px)
+            // ==================== LIVE THIS MONTH VIEW ====================
+            // 2. Interactive calendar card
             Column(
               modifier = Modifier
                 .fillMaxWidth()
@@ -336,17 +325,17 @@ fun AttendanceScreen(
                 .background(PureWhite)
                 .padding(18.dp)
                 .testTag("attendance_calendar_card"),
-              verticalArrangement = Arrangement.spacedBy(5.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-              // Calendar month header (width: 306px; height: 25px; gap: 10px)
+              // Calendar month header with interactive < and > navigation
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .heightIn(min = 25.dp),
+                  .heightIn(min = 32.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(
-                  text = stringResource(id = R.string.attendance_calendar_month),
+                  text = displayedCalendarMonth.displayLabel(),
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -354,29 +343,100 @@ fun AttendanceScreen(
                     lineHeight = 22.sp,
                   ),
                   color = DashboardTextPrimary,
-                  modifier = Modifier.weight(1f),
+                  modifier = Modifier
+                    .weight(1f)
+                    .testTag("attendance_calendar_month_label"),
                 )
 
-                Text(
-                  text = stringResource(id = R.string.attendance_calendar_nav),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 18.sp,
-                    lineHeight = 25.sp,
-                    textAlign = TextAlign.End,
-                  ),
-                  color = OnboardingBrandBlue,
-                  modifier = Modifier.width(36.dp),
-                )
+                val isViewingTodayMonth = displayedCalendarMonth == initialCurrentMonth
+                if (!isViewingTodayMonth || selectedDateKey != todayKey) {
+                  Text(
+                    text = stringResource(id = R.string.attendance_jump_today),
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.SemiBold,
+                      fontSize = 11.sp,
+                      lineHeight = 15.sp,
+                    ),
+                    color = OnboardingBrandBlue,
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(8.dp))
+                      .background(DashboardSoftBlueSurface)
+                      .clickable {
+                        calendarYear = initialCurrentMonth.year
+                        calendarMonth = initialCurrentMonth.monthZeroBased
+                        selectedDateKey = todayKey
+                      }
+                      .padding(horizontal = 8.dp, vertical = 4.dp)
+                      .testTag("attendance_jump_today_button"),
+                  )
+                  Spacer(modifier = Modifier.width(6.dp))
+                }
+
+                val prevCd = stringResource(id = R.string.attendance_prev_month_cd)
+                val nextCd = stringResource(id = R.string.attendance_next_month_cd)
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(4.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Box(
+                    modifier = Modifier
+                      .size(34.dp)
+                      .clip(RoundedCornerShape(8.dp))
+                      .clickable {
+                        val prev = displayedCalendarMonth.plusMonths(-1)
+                        calendarYear = prev.year
+                        calendarMonth = prev.monthZeroBased
+                      }
+                      .semantics { contentDescription = prevCd }
+                      .testTag("attendance_calendar_prev_month"),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Text(
+                      text = stringResource(id = R.string.attendance_history_prev_month),
+                      style = TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 19.sp,
+                        lineHeight = 22.sp,
+                      ),
+                      color = OnboardingBrandBlue,
+                    )
+                  }
+
+                  Box(
+                    modifier = Modifier
+                      .size(34.dp)
+                      .clip(RoundedCornerShape(8.dp))
+                      .clickable {
+                        val next = displayedCalendarMonth.plusMonths(1)
+                        calendarYear = next.year
+                        calendarMonth = next.monthZeroBased
+                      }
+                      .semantics { contentDescription = nextCd }
+                      .testTag("attendance_calendar_next_month"),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Text(
+                      text = stringResource(id = R.string.attendance_history_next_month),
+                      style = TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 19.sp,
+                        lineHeight = 22.sp,
+                      ),
+                      color = OnboardingBrandBlue,
+                    )
+                  }
+                }
               }
 
-              // Weekday labels (width: 306px; height: 14px; gap: 2px)
+              // Weekday labels
               val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(14.dp),
+                  .height(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
@@ -396,36 +456,90 @@ fun AttendanceScreen(
                 }
               }
 
-              // 6 Calendar week rows (height: 27px; gap: 2px each)
-              November2026Weeks.forEach { week ->
+              // Interactive Calendar week rows
+              calendarWeeks.forEach { week ->
                 Row(
                   modifier = Modifier
                     .fillMaxWidth()
-                    .height(27.dp),
+                    .height(34.dp),
                   horizontalArrangement = Arrangement.spacedBy(2.dp),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   week.forEach { cell ->
+                    val cellDateKey = cell.dateKey
+                    val isSelected = cellDateKey != null && cellDateKey == selectedDateKey
+                    val cellRecord = cellDateKey?.let { recordsByDate[it] }
+                    val dotColor = when (cellRecord?.status) {
+                      AttendanceStatuses.PRESENT ->
+                        if (isSelected) PureWhite else DashboardCheckInGreen
+                      AttendanceStatuses.PENDING ->
+                        if (isSelected) PureWhite else AttendancePendingBadgeText
+                      AttendanceStatuses.CHECKED_IN ->
+                        if (isSelected) PureWhite else OnboardingBrandBlue
+                      AttendanceStatuses.ABSENT, AttendanceStatuses.REJECTED ->
+                        if (isSelected) PureWhite else AttendanceAbsentBadgeText
+                      else -> null
+                    }
+
                     Box(
                       modifier = Modifier
                         .weight(1f)
-                        .height(27.dp)
+                        .height(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (cell.isSelected) OnboardingBrandBlue else Color.Transparent),
+                        .background(if (isSelected) OnboardingBrandBlue else Color.Transparent)
+                        .then(
+                          if (cell.isToday && !isSelected) {
+                            Modifier.border(1.2.dp, AttendanceTodayOutline, RoundedCornerShape(10.dp))
+                          } else {
+                            Modifier
+                          }
+                        )
+                        .then(
+                          if (cellDateKey != null) {
+                            Modifier
+                              .clickable { selectedDateKey = cellDateKey }
+                              .testTag("calendar_day_$cellDateKey")
+                          } else {
+                            Modifier
+                          }
+                        ),
                       contentAlignment = Alignment.Center,
                     ) {
-                      if (cell.text.isNotEmpty()) {
-                        Text(
-                          text = cell.text,
-                          style = TextStyle(
-                            fontFamily = InterFontFamily,
-                            fontWeight = if (cell.isBold) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            textAlign = TextAlign.Center,
-                          ),
-                          color = if (cell.isSelected) PureWhite else DashboardTextPrimary,
-                        )
+                      if (cell.dayOfMonth != null) {
+                        Column(
+                          horizontalAlignment = Alignment.CenterHorizontally,
+                          verticalArrangement = Arrangement.Center,
+                        ) {
+                          Text(
+                            text = cell.dayOfMonth.toString(),
+                            style = TextStyle(
+                              fontFamily = InterFontFamily,
+                              fontWeight = if (isSelected || cell.isToday || cellRecord != null) {
+                                FontWeight.Bold
+                              } else {
+                                FontWeight.Normal
+                              },
+                              fontSize = 12.sp,
+                              lineHeight = 15.sp,
+                              textAlign = TextAlign.Center,
+                            ),
+                            color = when {
+                              isSelected -> PureWhite
+                              cell.isToday -> OnboardingBrandBlue
+                              else -> DashboardTextPrimary
+                            },
+                          )
+
+                          if (dotColor != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Box(
+                              modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(dotColor)
+                            )
+                          }
+                        }
                       }
                     }
                   }
@@ -433,7 +547,7 @@ fun AttendanceScreen(
               }
             }
 
-            // 3. Monthly totals (width: 342px; minHeight: 84px; gap: 12px)
+            // 3. Monthly totals (live counts for displayed calendar month)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -441,21 +555,21 @@ fun AttendanceScreen(
               horizontalArrangement = Arrangement.spacedBy(if (isCompactDevice) 8.dp else 12.dp),
             ) {
               MonthlyTotalCard(
-                count = stringResource(id = R.string.attendance_present_count),
+                count = monthPresentCount.toString(),
                 label = stringResource(id = R.string.attendance_present_label),
                 modifier = Modifier
                   .weight(1f)
                   .testTag("total_card_present"),
               )
               MonthlyTotalCard(
-                count = stringResource(id = R.string.attendance_absent_count),
+                count = monthAbsentCount.toString(),
                 label = stringResource(id = R.string.attendance_absent_label),
                 modifier = Modifier
                   .weight(1f)
                   .testTag("total_card_absent"),
               )
               MonthlyTotalCard(
-                count = stringResource(id = R.string.attendance_pending_count),
+                count = monthPendingCount.toString(),
                 label = stringResource(id = R.string.attendance_pending_label),
                 modifier = Modifier
                   .weight(1f)
@@ -463,179 +577,140 @@ fun AttendanceScreen(
               )
             }
 
-            // 4. Today’s record card (width: 342px; minHeight: 130px; padding: 18px; gap: 8px; background: #FFFFFF; border-radius: 20px)
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 130.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(PureWhite)
-                .padding(18.dp)
-                .testTag("attendance_todays_record_card"),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              // Current day row (height: 22px; gap: 10px)
+            // Optional confirmation banner after a real check-in or check-out
+            feedbackBanner?.let { banner ->
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .heightIn(min = 22.dp),
+                  .clip(RoundedCornerShape(14.dp))
+                  .background(HistoryPresentBadgeBg)
+                  .padding(horizontal = 14.dp, vertical = 10.dp)
+                  .testTag("attendance_action_feedback_banner"),
                 verticalAlignment = Alignment.CenterVertically,
-              ) {
-                VerifiedShieldCheckIcon(
-                  contentDescription = stringResource(id = R.string.cd_verified_shield),
-                  modifier = Modifier.size(22.dp),
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Text(
-                  text = stringResource(id = R.string.attendance_today_heading),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp,
-                  ),
-                  color = DashboardTextPrimary,
-                )
-              }
-
-              // Time in row (height: 17px; gap: 10px)
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 17.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
               ) {
                 Text(
-                  text = stringResource(id = R.string.dashboard_time_in_label),
+                  text = banner,
                   style = TextStyle(
                     fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = 16.sp,
                   ),
-                  color = DashboardTextSecondary,
-                  modifier = Modifier.weight(168.3f),
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Text(
-                  text = stringResource(id = R.string.dashboard_time_in_value),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                  ),
-                  color = DashboardTextPrimary,
-                  modifier = Modifier.weight(127.7f),
+                  color = DashboardCheckInGreen,
+                  modifier = Modifier.weight(1f),
                 )
               }
-
-              // Time out row (height: 17px; gap: 10px)
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 17.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text = stringResource(id = R.string.attendance_time_out_label),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                  ),
-                  color = DashboardTextSecondary,
-                  modifier = Modifier.weight(168.3f),
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Text(
-                  text = stringResource(id = R.string.attendance_time_out_value),
-                  style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                  ),
-                  color = DashboardTextPrimary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(127.7f),
-                )
-              }
-
-              // ●  Location verified · Tech Solutions Inc. (height: 14px)
-              Text(
-                text = stringResource(id = R.string.attendance_location_verified),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.Medium,
-                  fontSize = 10.sp,
-                  lineHeight = 14.sp,
-                ),
-                color = DashboardCheckInGreen,
-              )
             }
 
-            // 5. Record time out  → button (width: 342px; height: 50px; padding: 15px 16px; background: #245FF2; border-radius: 14px)
-            val recordTimeOutTitle = stringResource(id = R.string.attendance_record_time_out_cta)
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(OnboardingBrandBlue)
-                .clickable { onOpenUnfinishedScreen(recordTimeOutTitle) }
-                .padding(horizontal = 16.dp, vertical = 15.dp)
-                .testTag("record_time_out_button"),
-              contentAlignment = Alignment.Center,
-            ) {
-              Text(
-                text = recordTimeOutTitle,
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.SemiBold,
-                  fontSize = 14.sp,
-                  lineHeight = 20.sp,
-                  textAlign = TextAlign.Center,
-                ),
-                color = PureWhite,
+            // 4. Selected day's record card (updates live when tapping any calendar day or recording attendance)
+            SelectedDayRecordCard(
+              selectedDateKey = selectedDateKey,
+              todayDateKey = todayKey,
+              record = selectedDayRecord,
+              establishmentName = attendanceState.establishmentName,
+              onEditTaskLog = { rec ->
+                feedbackBanner = null
+                editTaskLogTarget = rec
+              },
+            )
+
+            // 4b. If the selected day's record was Returned by the supervisor, show Re-submit CTA right here
+            if (selectedDayRecord != null && selectedDayRecord.status == AttendanceStatuses.REJECTED) {
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(50.dp)
+                  .clip(RoundedCornerShape(14.dp))
+                  .background(OnboardingBrandBlue)
+                  .clickable {
+                    feedbackBanner = null
+                    resubmitRecordTarget = selectedDayRecord
+                  }
+                  .padding(horizontal = 16.dp, vertical = 15.dp)
+                  .testTag("resubmit_attendance_button"),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = stringResource(id = R.string.attendance_resubmit_cta),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center,
+                  ),
+                  color = PureWhite,
+                )
+              }
+            }
+
+            // 5. Primary live Time In / Time Out CTA for Today (skip duplicate if today is selected & already showing Re-submit)
+            val suppressDuplicateTodayResubmit =
+              todayRecord != null &&
+                todayRecord.status == AttendanceStatuses.REJECTED &&
+                selectedDayRecord?.id == todayRecord.id
+
+            if (!suppressDuplicateTodayResubmit) {
+              TodayAttendanceActionCta(
+                todayRecord = todayRecord,
+                onStartTimeIn = {
+                  feedbackBanner = null
+                  activeVerifyMode = AttendanceCheckMode.TimeIn
+                },
+                onStartTimeOut = {
+                  feedbackBanner = null
+                  activeVerifyMode = AttendanceCheckMode.TimeOut
+                },
+                onStartResubmitToday = { record ->
+                  feedbackBanner = null
+                  resubmitRecordTarget = record
+                },
               )
             }
           } else {
-            // ==================== HISTORY VIEW ====================
-            // 2. History month selector bar (width: 342px; height: 48px; padding: 10px 16px; gap: 12px; background: #FFFFFF; border-radius: 12px)
+            // ==================== LIVE HISTORY VIEW ====================
+            // 2. Interactive history month selector bar
+            val prevCd = stringResource(id = R.string.attendance_prev_month_cd)
+            val nextCd = stringResource(id = R.string.attendance_next_month_cd)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(PureWhite)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 8.dp)
                 .testTag("attendance_history_month_bar"),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Text(
-                text = stringResource(id = R.string.attendance_history_prev_month),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.Medium,
-                  fontSize = 20.sp,
-                  lineHeight = 28.sp,
-                ),
-                color = OnboardingBrandBlue,
-                modifier = Modifier.width(18.dp),
-              )
+              Box(
+                modifier = Modifier
+                  .size(40.dp)
+                  .clip(RoundedCornerShape(10.dp))
+                  .clickable {
+                    val prev = displayedHistoryMonth.plusMonths(-1)
+                    historyYear = prev.year
+                    historyMonth = prev.monthZeroBased
+                  }
+                  .semantics { contentDescription = prevCd }
+                  .testTag("history_prev_month"),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = stringResource(id = R.string.attendance_history_prev_month),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                  ),
+                  color = OnboardingBrandBlue,
+                )
+              }
 
               Text(
-                text = stringResource(id = R.string.attendance_history_month),
+                text = displayedHistoryMonth.displayLabel(),
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -644,24 +719,39 @@ fun AttendanceScreen(
                   textAlign = TextAlign.Center,
                 ),
                 color = DashboardTextPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("history_month_label"),
               )
 
-              Text(
-                text = stringResource(id = R.string.attendance_history_next_month),
-                style = TextStyle(
-                  fontFamily = InterFontFamily,
-                  fontWeight = FontWeight.Medium,
-                  fontSize = 20.sp,
-                  lineHeight = 28.sp,
-                  textAlign = TextAlign.End,
-                ),
-                color = OnboardingBrandBlue,
-                modifier = Modifier.width(18.dp),
-              )
+              Box(
+                modifier = Modifier
+                  .size(40.dp)
+                  .clip(RoundedCornerShape(10.dp))
+                  .clickable {
+                    val next = displayedHistoryMonth.plusMonths(1)
+                    historyYear = next.year
+                    historyMonth = next.monthZeroBased
+                  }
+                  .semantics { contentDescription = nextCd }
+                  .testTag("history_next_month"),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = stringResource(id = R.string.attendance_history_next_month),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                    textAlign = TextAlign.End,
+                  ),
+                  color = OnboardingBrandBlue,
+                )
+              }
             }
 
-            // 3. Monthly overview row (width: 342px; height: 77px; gap: 12px)
+            // 3. Monthly overview row (live for selected history month)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -669,7 +759,7 @@ fun AttendanceScreen(
               horizontalArrangement = Arrangement.spacedBy(if (isCompactDevice) 8.dp else 12.dp),
             ) {
               HistoryOverviewCard(
-                totalText = stringResource(id = R.string.attendance_history_present_total),
+                totalText = historyPresentCount.toString(),
                 labelText = stringResource(id = R.string.attendance_present_label),
                 totalColor = DashboardTextPrimary,
                 modifier = Modifier
@@ -677,7 +767,7 @@ fun AttendanceScreen(
                   .testTag("history_card_present"),
               )
               HistoryOverviewCard(
-                totalText = stringResource(id = R.string.attendance_history_absent_total),
+                totalText = historyAbsentCount.toString(),
                 labelText = stringResource(id = R.string.attendance_absent_label),
                 totalColor = DashboardTextPrimary,
                 modifier = Modifier
@@ -685,7 +775,7 @@ fun AttendanceScreen(
                   .testTag("history_card_absent"),
               )
               HistoryOverviewCard(
-                totalText = stringResource(id = R.string.attendance_history_rate_total),
+                totalText = historyRateText,
                 labelText = stringResource(id = R.string.attendance_history_rate_label),
                 totalColor = OnboardingBrandBlue,
                 modifier = Modifier
@@ -694,17 +784,16 @@ fun AttendanceScreen(
               )
             }
 
-            // 4. Attendance records (Daily records) card (width: 342px; minHeight: 392px; padding: 16px 18px 12px; background: #FFFFFF; border-radius: 20px)
+            // 4. Daily records card (live records for selected history month)
             Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 392.dp)
+                .heightIn(min = 240.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(PureWhite)
                 .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp)
                 .testTag("attendance_history_records_card"),
             ) {
-              // Records heading (height: 30px; padding-bottom: 8px)
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
@@ -725,8 +814,13 @@ fun AttendanceScreen(
                   modifier = Modifier.weight(1f),
                 )
 
+                val entryCountLabel = if (historyMonthRecords.size == 1) {
+                  "1 entry"
+                } else {
+                  "${historyMonthRecords.size} entries"
+                }
                 Text(
-                  text = stringResource(id = R.string.attendance_history_records_count),
+                  text = entryCountLabel,
                   style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Medium,
@@ -737,22 +831,37 @@ fun AttendanceScreen(
                 )
               }
 
-              // 5 Daily record entries with 1dp #EBF0F8 dividers
-              OctoberHistoryEntries.forEachIndexed { index, entry ->
-                HistoryDailyRecordRow(
-                  dateText = stringResource(id = entry.dateLabelRes),
-                  statusText = stringResource(id = R.string.attendance_history_status_present),
-                  timeInText = stringResource(id = entry.timeInRes),
-                  timeOutText = stringResource(id = entry.timeOutRes),
-                )
-
-                if (index < OctoberHistoryEntries.lastIndex) {
-                  Box(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .height(1.dp)
-                      .background(HistoryRecordDivider)
+              if (historyMonthRecords.isEmpty()) {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 32.dp)
+                    .testTag("attendance_history_empty_state"),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Text(
+                    text = stringResource(id = R.string.attendance_no_history_for_month),
+                    style = TextStyle(
+                      fontFamily = InterFontFamily,
+                      fontWeight = FontWeight.Normal,
+                      fontSize = 12.sp,
+                      lineHeight = 17.sp,
+                      textAlign = TextAlign.Center,
+                    ),
+                    color = DashboardTextSecondary,
                   )
+                }
+              } else {
+                historyMonthRecords.forEachIndexed { index, record ->
+                  HistoryDailyRecordRow(record = record)
+                  if (index < historyMonthRecords.lastIndex) {
+                    Box(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(HistoryRecordDivider)
+                    )
+                  }
                 }
               }
             }
@@ -780,7 +889,6 @@ fun AttendanceScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Home (inactive -> navigates back to StudentDashboard)
         AttendanceBottomNavItem(
           label = stringResource(id = R.string.nav_home),
           isSelected = false,
@@ -795,7 +903,6 @@ fun AttendanceScreen(
           )
         }
 
-        // Attendance (active)
         AttendanceBottomNavItem(
           label = stringResource(id = R.string.nav_attendance),
           isSelected = true,
@@ -810,7 +917,6 @@ fun AttendanceScreen(
           )
         }
 
-        // Reports
         AttendanceBottomNavItem(
           label = navReportsLabel,
           isSelected = false,
@@ -825,7 +931,6 @@ fun AttendanceScreen(
           )
         }
 
-        // Profile
         AttendanceBottomNavItem(
           label = navProfileLabel,
           isSelected = false,
@@ -841,7 +946,541 @@ fun AttendanceScreen(
         }
       }
     }
+
+    // GPS verification dialog for live Time In / Time Out
+    activeVerifyMode?.let { mode ->
+      AttendanceVerifyDialog(
+        mode = mode,
+        establishmentName = attendanceState.establishmentName,
+        initialTaskLog = todayRecord?.taskLog.orEmpty(),
+        onConfirmRecord = { verificationMode, lat, lng, note, taskLog, onResult ->
+          if (mode == AttendanceCheckMode.TimeIn) {
+            onRecordTimeIn(verificationMode, lat, lng, note, onResult)
+          } else {
+            onRecordTimeOut(verificationMode, lat, lng, note, taskLog, onResult)
+          }
+        },
+        onSuccessMessage = { message ->
+          feedbackBanner = message
+          selectedDateKey = todayKey
+          calendarYear = initialCurrentMonth.year
+          calendarMonth = initialCurrentMonth.monthZeroBased
+        },
+        onDismiss = { activeVerifyMode = null },
+      )
+    }
+
+    // GPS verification dialog for re-submitting a Returned attendance record
+    resubmitRecordTarget?.let { target ->
+      AttendanceVerifyDialog(
+        mode = AttendanceCheckMode.Resubmit,
+        establishmentName = attendanceState.establishmentName,
+        initialNote = target.note.orEmpty(),
+        initialTaskLog = target.taskLog.orEmpty(),
+        onConfirmRecord = { verificationMode, lat, lng, note, taskLog, onResult ->
+          onResubmitReturnedAttendance(target.id, verificationMode, lat, lng, note, taskLog, onResult)
+        },
+        onSuccessMessage = { message ->
+          feedbackBanner = message
+          selectedDateKey = target.dateKey
+        },
+        onDismiss = { resubmitRecordTarget = null },
+      )
+    }
+
+    // Daily accomplishment / task log editor dialog
+    editTaskLogTarget?.let { target ->
+      DailyTaskLogDialog(
+        record = target,
+        onSaveTaskLog = onUpdateTaskLog,
+        onSuccessMessage = { message -> feedbackBanner = message },
+        onDismiss = { editTaskLogTarget = null },
+      )
+    }
   }
+}
+
+@Composable
+private fun SelectedDayRecordCard(
+  selectedDateKey: String,
+  todayDateKey: String,
+  record: AttendanceRecordItem?,
+  establishmentName: String?,
+  onEditTaskLog: (AttendanceRecordItem) -> Unit = {},
+) {
+  val isToday = selectedDateKey == todayDateKey
+  val headingText = if (isToday) {
+    "${stringResource(id = R.string.attendance_today_prefix)} · ${AttendanceDateUtils.formatShortMonthDay(selectedDateKey)}"
+  } else {
+    AttendanceDateUtils.formatFullDate(selectedDateKey)
+  }
+
+  val statusBadge = attendanceStatusBadge(record?.status)
+
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .heightIn(min = 130.dp)
+      .clip(RoundedCornerShape(20.dp))
+      .background(PureWhite)
+      .padding(18.dp)
+      .testTag("attendance_todays_record_card"),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 24.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      VerifiedShieldCheckIcon(
+        color = statusBadge.iconTint,
+        contentDescription = stringResource(id = R.string.cd_verified_shield),
+        modifier = Modifier.size(22.dp),
+      )
+
+      Spacer(modifier = Modifier.width(10.dp))
+
+      Text(
+        text = headingText,
+        style = TextStyle(
+          fontFamily = InterFontFamily,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 15.sp,
+          lineHeight = 21.sp,
+        ),
+        color = DashboardTextPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+
+      Spacer(modifier = Modifier.width(8.dp))
+
+      Box(
+        modifier = Modifier
+          .clip(RoundedCornerShape(8.dp))
+          .background(statusBadge.bgColor)
+          .padding(horizontal = 8.dp, vertical = 3.dp)
+          .testTag("attendance_selected_status_pill"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = statusBadge.label,
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+          ),
+          color = statusBadge.textColor,
+        )
+      }
+    }
+
+    if (record == null) {
+      Text(
+        text = stringResource(id = R.string.attendance_no_record_for_day),
+        style = TextStyle(
+          fontFamily = InterFontFamily,
+          fontWeight = FontWeight.Normal,
+          fontSize = 12.sp,
+          lineHeight = 17.sp,
+        ),
+        color = DashboardTextSecondary,
+      )
+
+      if (isToday) {
+        val siteText = establishmentName ?: stringResource(id = R.string.dashboard_placement_pending)
+        Text(
+          text = "●  $siteText",
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+          ),
+          color = DashboardTextSecondary,
+        )
+      }
+    } else {
+      DetailMetricRow(
+        label = stringResource(id = R.string.dashboard_time_in_label),
+        value = record.timeInDisplay,
+      )
+
+      DetailMetricRow(
+        label = stringResource(id = R.string.attendance_time_out_label),
+        value = if (record.timeOutMillis != null) {
+          record.timeOutDisplay
+        } else if (record.status == AttendanceStatuses.CHECKED_IN) {
+          stringResource(id = R.string.attendance_time_out_value)
+        } else {
+          "—"
+        },
+      )
+
+      if (record.creditedMinutes > 0) {
+        val durationSuffix = if (record.status == AttendanceStatuses.PENDING) {
+          " (Pending)"
+        } else {
+          ""
+        }
+        DetailMetricRow(
+          label = stringResource(id = R.string.attendance_duration_label),
+          value = "${record.durationDisplay}$durationSuffix",
+        )
+      }
+
+      record.note?.takeIf { it.isNotBlank() }?.let { note ->
+        DetailMetricRow(
+          label = stringResource(id = R.string.attendance_note_label),
+          value = note,
+        )
+      }
+
+      // Daily task / accomplishment log box + edit button
+      if (record.status != AttendanceStatuses.ABSENT) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(DashboardSoftBlueSurface)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("attendance_task_log_box"),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = stringResource(id = R.string.attendance_task_log_label),
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+              ),
+              color = OnboardingBrandBlue,
+            )
+
+            Text(
+              text = stringResource(
+                id = if (record.taskLog.isNullOrBlank()) {
+                  R.string.attendance_add_task_log_cta
+                } else {
+                  R.string.attendance_edit_task_log_cta
+                }
+              ),
+              style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+              ),
+              color = OnboardingBrandBlue,
+              modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable { onEditTaskLog(record) }
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .testTag("attendance_edit_task_log_button"),
+            )
+          }
+
+          Text(
+            text = record.taskLog?.takeIf { it.isNotBlank() }
+              ?: stringResource(id = R.string.attendance_task_log_placeholder),
+            style = TextStyle(
+              fontFamily = InterFontFamily,
+              fontWeight = FontWeight.Normal,
+              fontSize = 12.sp,
+              lineHeight = 17.sp,
+            ),
+            color = if (record.taskLog.isNullOrBlank()) DashboardTextSecondary else DashboardTextPrimary,
+          )
+        }
+      }
+
+      record.supervisorNote?.takeIf { it.isNotBlank() }?.let { supNote ->
+        val isReturned = record.status == AttendanceStatuses.REJECTED
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isReturned) AttendanceAbsentBadgeBg else DashboardSoftBlueSurface)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("attendance_supervisor_note_box"),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(
+            text = stringResource(id = R.string.attendance_supervisor_note_label),
+            style = TextStyle(
+              fontFamily = InterFontFamily,
+              fontWeight = FontWeight.SemiBold,
+              fontSize = 11.sp,
+              lineHeight = 15.sp,
+            ),
+            color = if (isReturned) AttendanceAbsentBadgeText else OnboardingBrandBlue,
+          )
+          Text(
+            text = supNote,
+            style = TextStyle(
+              fontFamily = InterFontFamily,
+              fontWeight = FontWeight.Normal,
+              fontSize = 12.sp,
+              lineHeight = 17.sp,
+            ),
+            color = DashboardTextPrimary,
+          )
+        }
+      }
+
+      val verificationLine = if (record.isGpsVerified) {
+        val coordsSuffix = record.coordinatesDisplay?.let { " ($it)" } ?: ""
+        "●  Location verified · ${record.locationLabel.ifBlank { establishmentName ?: "On site" }}$coordsSuffix"
+      } else {
+        "●  ${record.locationLabel.ifBlank { "Recorded on device (GPS fallback)" }}"
+      }
+      Text(
+        text = verificationLine,
+        style = TextStyle(
+          fontFamily = InterFontFamily,
+          fontWeight = FontWeight.Medium,
+          fontSize = 10.sp,
+          lineHeight = 14.sp,
+        ),
+        color = if (record.isGpsVerified) DashboardCheckInGreen else AttendancePendingBadgeText,
+      )
+    }
+  }
+}
+
+@Composable
+private fun DetailMetricRow(
+  label: String,
+  value: String,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .heightIn(min = 17.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+      ),
+      color = DashboardTextSecondary,
+      modifier = Modifier.weight(140f),
+    )
+
+    Spacer(modifier = Modifier.width(10.dp))
+
+    Text(
+      text = value,
+      style = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+      ),
+      color = DashboardTextPrimary,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(166f),
+    )
+  }
+}
+
+@Composable
+private fun TodayAttendanceActionCta(
+  todayRecord: AttendanceRecordItem?,
+  onStartTimeIn: () -> Unit,
+  onStartTimeOut: () -> Unit,
+  onStartResubmitToday: (AttendanceRecordItem) -> Unit,
+) {
+  when {
+    todayRecord == null || todayRecord.timeInMillis == null -> {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .background(OnboardingBrandBlue)
+          .clickable(onClick = onStartTimeIn)
+          .padding(horizontal = 16.dp, vertical = 15.dp)
+          .testTag("record_time_in_button"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(id = R.string.attendance_record_time_in_cta),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+          ),
+          color = PureWhite,
+        )
+      }
+    }
+
+    todayRecord.timeOutMillis == null -> {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .background(OnboardingBrandBlue)
+          .clickable(onClick = onStartTimeOut)
+          .padding(horizontal = 16.dp, vertical = 15.dp)
+          .testTag("record_time_out_button"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(id = R.string.attendance_record_time_out_cta),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+          ),
+          color = PureWhite,
+        )
+      }
+    }
+
+    todayRecord.status == AttendanceStatuses.REJECTED -> {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .background(OnboardingBrandBlue)
+          .clickable { onStartResubmitToday(todayRecord) }
+          .padding(horizontal = 16.dp, vertical = 15.dp)
+          .testTag("resubmit_today_attendance_button"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(id = R.string.attendance_resubmit_cta),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+          ),
+          color = PureWhite,
+        )
+      }
+    }
+
+    todayRecord.status == AttendanceStatuses.PRESENT -> {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .background(HistoryPresentBadgeBg)
+          .padding(horizontal = 16.dp, vertical = 15.dp)
+          .testTag("attendance_today_verified_pill"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(id = R.string.attendance_verified_cta),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+          ),
+          color = HistoryPresentBadgeText,
+        )
+      }
+    }
+
+    else -> {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .background(AttendancePendingBadgeBg)
+          .padding(horizontal = 16.dp, vertical = 15.dp)
+          .testTag("attendance_today_submitted_pill"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(id = R.string.attendance_submitted_cta),
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+          ),
+          color = AttendancePendingBadgeText,
+        )
+      }
+    }
+  }
+}
+
+private data class AttendanceStatusVisual(
+  val label: String,
+  val bgColor: Color,
+  val textColor: Color,
+  val iconTint: Color,
+)
+
+@Composable
+private fun attendanceStatusBadge(status: String?): AttendanceStatusVisual = when (status) {
+  AttendanceStatuses.PRESENT -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_history_status_present),
+    bgColor = HistoryPresentBadgeBg,
+    textColor = HistoryPresentBadgeText,
+    iconTint = DashboardCheckInGreen,
+  )
+  AttendanceStatuses.PENDING -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_pending_review_status),
+    bgColor = AttendancePendingBadgeBg,
+    textColor = AttendancePendingBadgeText,
+    iconTint = AttendancePendingBadgeText,
+  )
+  AttendanceStatuses.CHECKED_IN -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_checked_in_status),
+    bgColor = AttendanceCheckedInBadgeBg,
+    textColor = AttendanceCheckedInBadgeText,
+    iconTint = OnboardingBrandBlue,
+  )
+  AttendanceStatuses.ABSENT -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_absent_status),
+    bgColor = AttendanceAbsentBadgeBg,
+    textColor = AttendanceAbsentBadgeText,
+    iconTint = AttendanceAbsentBadgeText,
+  )
+  AttendanceStatuses.REJECTED -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_rejected_status),
+    bgColor = AttendanceAbsentBadgeBg,
+    textColor = AttendanceAbsentBadgeText,
+    iconTint = AttendanceAbsentBadgeText,
+  )
+  else -> AttendanceStatusVisual(
+    label = stringResource(id = R.string.attendance_not_checked_in_status),
+    bgColor = DashboardSoftBlueSurface,
+    textColor = DashboardTextSecondary,
+    iconTint = DashboardTextSecondary,
+  )
 }
 
 @Composable
@@ -927,11 +1566,9 @@ private fun HistoryOverviewCard(
 
 @Composable
 private fun HistoryDailyRecordRow(
-  dateText: String,
-  statusText: String,
-  timeInText: String,
-  timeOutText: String,
+  record: AttendanceRecordItem,
 ) {
+  val badge = attendanceStatusBadge(record.status)
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -939,7 +1576,6 @@ private fun HistoryDailyRecordRow(
       .padding(vertical = 12.dp),
     verticalArrangement = Arrangement.spacedBy(7.dp),
   ) {
-    // Date and status row (height: 20px)
     Row(
       modifier = Modifier
         .fillMaxWidth()
@@ -948,7 +1584,7 @@ private fun HistoryDailyRecordRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Text(
-        text = dateText,
+        text = AttendanceDateUtils.formatHistoryRowDate(record.dateKey),
         style = TextStyle(
           fontFamily = InterFontFamily,
           fontWeight = FontWeight.SemiBold,
@@ -961,14 +1597,13 @@ private fun HistoryDailyRecordRow(
 
       Box(
         modifier = Modifier
-          .width(60.dp)
-          .height(20.dp)
           .clip(RoundedCornerShape(6.dp))
-          .background(HistoryPresentBadgeBg),
+          .background(badge.bgColor)
+          .padding(horizontal = 8.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
       ) {
         Text(
-          text = statusText,
+          text = badge.label,
           style = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
@@ -976,12 +1611,11 @@ private fun HistoryDailyRecordRow(
             lineHeight = 14.sp,
             textAlign = TextAlign.Center,
           ),
-          color = HistoryPresentBadgeText,
+          color = badge.textColor,
         )
       }
     }
 
-    // Recorded times row (height: 15px; gap: 12px)
     Row(
       modifier = Modifier
         .fillMaxWidth()
@@ -990,7 +1624,7 @@ private fun HistoryDailyRecordRow(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = timeInText,
+        text = "In: ${record.timeInDisplay}",
         style = TextStyle(
           fontFamily = InterFontFamily,
           fontWeight = FontWeight.Normal,
@@ -1002,7 +1636,7 @@ private fun HistoryDailyRecordRow(
       )
 
       Text(
-        text = timeOutText,
+        text = "Out: ${record.timeOutDisplay}",
         style = TextStyle(
           fontFamily = InterFontFamily,
           fontWeight = FontWeight.Normal,
@@ -1012,6 +1646,19 @@ private fun HistoryDailyRecordRow(
         color = DashboardTextSecondary,
         modifier = Modifier.weight(1f),
       )
+
+      if (record.creditedMinutes > 0) {
+        Text(
+          text = record.durationDisplay,
+          style = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+          ),
+          color = DashboardTextPrimary,
+        )
+      }
     }
   }
 }
@@ -1048,13 +1695,9 @@ private fun AttendanceBottomNavItem(
   }
 }
 
-/**
- * 22dp Verified Shield + Checkmark icon matching Figma specification:
- * - Checkmark: left 29.17%, right 29.17%, top 33.33%, bottom 37.5% (1.8dp #168565)
- * - Shield outline: left 16.67%, right 16.67%, top 8.33%, bottom 8.33% (1.8dp #168565)
- */
 @Composable
 private fun VerifiedShieldCheckIcon(
+  color: Color,
   contentDescription: String,
   modifier: Modifier = Modifier,
 ) {
@@ -1080,14 +1723,14 @@ private fun VerifiedShieldCheckIcon(
       lineTo(w * 0.1667f, h * 0.21f)
       close()
     }
-    drawPath(path = shieldPath, color = DashboardCheckInGreen, style = stroke)
+    drawPath(path = shieldPath, color = color, style = stroke)
 
     val checkPath = Path().apply {
       moveTo(w * 0.31f, h * 0.49f)
       lineTo(w * 0.45f, h * 0.625f)
       lineTo(w * 0.7083f, h * 0.35f)
     }
-    drawPath(path = checkPath, color = DashboardCheckInGreen, style = stroke)
+    drawPath(path = checkPath, color = color, style = stroke)
   }
 }
 
@@ -1314,29 +1957,28 @@ private fun AttendanceUserVectorIcon(
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun AttendanceScreenPreview() {
+private fun AttendanceScreenThisMonthPreview() {
   MyApplicationTheme {
     AttendanceScreen(
       onNavigateToHome = {},
       onNavigateToReports = {},
       onNavigateToProfile = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
+      initialTab = 0,
     )
   }
 }
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun AttendanceHistoryScreenPreview() {
+private fun AttendanceScreenHistoryPreview() {
   MyApplicationTheme {
     AttendanceScreen(
       onNavigateToHome = {},
       onNavigateToReports = {},
       onNavigateToProfile = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
       initialTab = 1,
     )

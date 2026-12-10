@@ -52,7 +52,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.example.R
+import com.example.data.AuthenticatedUser
+import com.example.data.PasswordChangeResult
+import com.example.data.ProfileUpdateResult
+import com.example.data.StudentAttendanceUiState
 import com.example.ui.theme.AvatarCircleBg
 import com.example.ui.theme.AvatarHairDark
 import com.example.ui.theme.AvatarSkinShadow
@@ -61,9 +69,11 @@ import com.example.ui.theme.AvatarSuitNavy
 import com.example.ui.theme.AvatarTieOrange
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
+import com.example.ui.theme.DashboardCheckInGreen
 import com.example.ui.theme.DashboardSoftBlueSurface
 import com.example.ui.theme.DashboardTextPrimary
 import com.example.ui.theme.DashboardTextSecondary
+import com.example.ui.theme.HistoryPresentBadgeBg
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.OnboardingBrandBlue
@@ -71,22 +81,41 @@ import com.example.ui.theme.PureWhite
 
 /**
  * 12 / Profile & settings Screen
- * Built to match the Figma specification and mockup, with responsive vertical scrolling for smaller devices.
+ * Live Room-backed student profile with Edit Profile (name & phone), Account Info,
+ * live Notifications count, Change Password, and Help & OJT Guidelines.
  */
 @Composable
 fun ProfileSettingsScreen(
+  currentUser: AuthenticatedUser? = null,
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
+  unreadNotificationCount: Int = 0,
+  onUpdateProfile: (
+    fullName: String,
+    contactPhone: String,
+    onResult: (ProfileUpdateResult) -> Unit,
+  ) -> Unit = { _, _, _ -> },
+  onChangePassword: (
+    currentPassword: String,
+    newPassword: String,
+    confirmPassword: String,
+    onResult: (PasswordChangeResult) -> Unit,
+  ) -> Unit = { _, _, _, _ -> },
   onNavigateToHome: () -> Unit,
   onNavigateToAttendance: () -> Unit,
   onNavigateToReports: () -> Unit,
   onNavigateToNotifications: () -> Unit,
   onLogOutClick: () -> Unit,
-  onOpenUnfinishedScreen: (String) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBackClick)
 
   val scrollState = rememberScrollState()
+  var showEditProfileDialog by rememberSaveable { mutableStateOf(false) }
+  var showChangePasswordDialog by rememberSaveable { mutableStateOf(false) }
+  var showAccountInfoDialog by rememberSaveable { mutableStateOf(false) }
+  var showHelpSupportDialog by rememberSaveable { mutableStateOf(false) }
+  var feedbackBanner by rememberSaveable { mutableStateOf<String?>(null) }
 
   BoxWithConstraints(
     modifier = modifier
@@ -144,22 +173,70 @@ fun ProfileSettingsScreen(
             val notificationsTitle = stringResource(id = R.string.cd_notifications)
             Box(
               modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onNavigateToNotifications),
               contentAlignment = Alignment.Center,
             ) {
-              ProfileBellVectorIcon(
-                color = DashboardTextPrimary,
-                contentDescription = notificationsTitle,
+              Box {
+                ProfileBellVectorIcon(
+                  color = DashboardTextPrimary,
+                  contentDescription = notificationsTitle,
+                  modifier = Modifier
+                    .size(22.dp)
+                    .testTag("profile_bell_icon"),
+                )
+                if (unreadNotificationCount > 0) {
+                  Box(
+                    modifier = Modifier
+                      .align(Alignment.TopEnd)
+                      .size(7.dp)
+                      .clip(CircleShape)
+                      .background(OnboardingBrandBlue)
+                  )
+                }
+              }
+            }
+          }
+
+          feedbackBanner?.let { message ->
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(HistoryPresentBadgeBg)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag("profile_feedback_banner"),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = message,
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 12.sp,
+                  lineHeight = 16.sp,
+                ),
+                color = DashboardCheckInGreen,
+                modifier = Modifier.weight(1f),
+              )
+              Text(
+                text = "Dismiss",
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.SemiBold,
+                  fontSize = 11.sp,
+                ),
+                color = DashboardCheckInGreen,
                 modifier = Modifier
-                  .size(22.dp)
-                  .testTag("profile_bell_icon"),
+                  .clickable { feedbackBanner = null }
+                  .padding(start = 8.dp),
               )
             }
           }
 
-          // 1. Student profile card (width: 342px; minHeight: 204px; padding: 14px 18px; gap: 8px; background: #FFFFFF; border-radius: 20px)
+          // 1. Student profile card
           val editProfileTitle = stringResource(id = R.string.profile_edit_cta)
           Column(
             modifier = Modifier
@@ -172,7 +249,6 @@ fun ProfileSettingsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            // Juan Dela Cruz portrait (width: 56px; height: 56px; border-radius: 34px)
             JuanDelaCruzAvatar(
               contentDescription = stringResource(id = R.string.cd_student_portrait),
               modifier = Modifier
@@ -181,9 +257,8 @@ fun ProfileSettingsScreen(
                 .testTag("student_portrait_avatar"),
             )
 
-            // Juan Dela Cruz
             Text(
-              text = stringResource(id = R.string.profile_student_name),
+              text = currentUser?.fullName ?: stringResource(id = R.string.profile_student_name),
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -192,11 +267,18 @@ fun ProfileSettingsScreen(
                 textAlign = TextAlign.Center,
               ),
               color = DashboardTextPrimary,
+              modifier = Modifier.testTag("profile_student_name_text"),
             )
 
-            // BS Information Technology · 22-12345
+            val courseIdText = if (currentUser != null) {
+              val program = currentUser.program ?: "BS Information Technology"
+              val idPart = currentUser.studentId ?: currentUser.email
+              "$program · $idPart"
+            } else {
+              stringResource(id = R.string.profile_student_course_id)
+            }
             Text(
-              text = stringResource(id = R.string.profile_student_course_id),
+              text = courseIdText,
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
@@ -207,14 +289,30 @@ fun ProfileSettingsScreen(
               color = DashboardTextSecondary,
             )
 
-            // Edit profile button (width: 306px; height: 50px; padding: 15px 16px; background: #E8EFFF; border-radius: 14px)
+            val phoneDisplay = currentUser?.contactPhone?.takeIf { it.isNotBlank() }
+              ?: attendanceState.contactPhone.takeIf { it.isNotBlank() }
+            phoneDisplay?.let { phone ->
+              Text(
+                text = phone,
+                style = TextStyle(
+                  fontFamily = InterFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 11.sp,
+                  lineHeight = 15.sp,
+                  textAlign = TextAlign.Center,
+                ),
+                color = OnboardingBrandBlue,
+                modifier = Modifier.testTag("profile_contact_phone_text"),
+              )
+            }
+
             Box(
               modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(DashboardSoftBlueSurface)
-                .clickable { onOpenUnfinishedScreen(editProfileTitle) }
+                .clickable { showEditProfileDialog = true }
                 .padding(horizontal = 16.dp, vertical = 15.dp)
                 .testTag("edit_profile_button"),
               contentAlignment = Alignment.Center,
@@ -254,7 +352,7 @@ fun ProfileSettingsScreen(
               trailingText = stringResource(id = R.string.profile_chevron),
               trailingColor = DashboardTextSecondary,
               isTrailingSmall = false,
-              onClick = { onOpenUnfinishedScreen(accountSettingsTitle) },
+              onClick = { showAccountInfoDialog = true },
               modifier = Modifier
                 .fillMaxWidth()
                 .height(45.dp)
@@ -266,16 +364,21 @@ fun ProfileSettingsScreen(
               )
             }
 
-            // Row 2: Notifications (height: 40px; padding: 10px 0px; gap: 12px)
+            // Row 2: Notifications (live unread count)
+            val notificationStatusText = if (unreadNotificationCount > 0) {
+              "$unreadNotificationCount unread"
+            } else {
+              "All read"
+            }
             SettingsListItemRow(
               title = notificationsItemTitle,
-              trailingText = stringResource(id = R.string.profile_item_notifications_status),
-              trailingColor = OnboardingBrandBlue,
+              trailingText = notificationStatusText,
+              trailingColor = if (unreadNotificationCount > 0) OnboardingBrandBlue else DashboardTextSecondary,
               isTrailingSmall = true,
               onClick = onNavigateToNotifications,
               modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
+                .height(44.dp)
                 .testTag("setting_row_notifications"),
             ) {
               ProfileBellVectorIcon(
@@ -285,13 +388,13 @@ fun ProfileSettingsScreen(
               )
             }
 
-            // Row 3: Privacy & security (height: 45px; padding: 10px 0px; gap: 12px)
+            // Row 3: Privacy & security -> Change password
             SettingsListItemRow(
               title = privacySecurityTitle,
               trailingText = stringResource(id = R.string.profile_chevron),
               trailingColor = DashboardTextSecondary,
               isTrailingSmall = false,
-              onClick = { onOpenUnfinishedScreen(privacySecurityTitle) },
+              onClick = { showChangePasswordDialog = true },
               modifier = Modifier
                 .fillMaxWidth()
                 .height(45.dp)
@@ -303,13 +406,13 @@ fun ProfileSettingsScreen(
               )
             }
 
-            // Row 4: Help & support (height: 45px; padding: 10px 0px; gap: 12px)
+            // Row 4: Help & support -> OJT guidelines & live contacts dialog
             SettingsListItemRow(
               title = helpSupportTitle,
               trailingText = stringResource(id = R.string.profile_chevron),
               trailingColor = DashboardTextSecondary,
               isTrailingSmall = false,
-              onClick = { onOpenUnfinishedScreen(helpSupportTitle) },
+              onClick = { showHelpSupportDialog = true },
               modifier = Modifier
                 .fillMaxWidth()
                 .height(45.dp)
@@ -322,7 +425,7 @@ fun ProfileSettingsScreen(
             }
           }
 
-          // 3. Academic placement card (width: 342px; minHeight: 119px; padding: 18px; gap: 7px; background: #E8EFFF; border-radius: 20px)
+          // 3. Live Academic placement card
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -355,8 +458,13 @@ fun ProfileSettingsScreen(
               color = DashboardTextPrimary,
             )
 
+            val placementFooterLine = if (attendanceState.isPlaced) {
+              "${attendanceState.establishmentName} · ${attendanceState.completedHours}/${attendanceState.requiredHours} hrs"
+            } else {
+              stringResource(id = R.string.profile_program_university)
+            }
             Text(
-              text = stringResource(id = R.string.profile_program_university),
+              text = placementFooterLine,
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
@@ -487,6 +595,36 @@ fun ProfileSettingsScreen(
           )
         }
       }
+    }
+
+    if (showEditProfileDialog && currentUser != null) {
+      EditStudentProfileDialog(
+        currentUser = currentUser,
+        onSaveProfile = onUpdateProfile,
+        onSuccessMessage = { msg -> feedbackBanner = msg },
+        onDismiss = { showEditProfileDialog = false },
+      )
+    }
+
+    if (showChangePasswordDialog) {
+      ChangePasswordDialog(
+        onSubmitPasswordChange = onChangePassword,
+        onDismiss = { showChangePasswordDialog = false },
+      )
+    }
+
+    if (showAccountInfoDialog && currentUser != null) {
+      AccountInfoDialog(
+        user = currentUser,
+        onDismiss = { showAccountInfoDialog = false },
+      )
+    }
+
+    if (showHelpSupportDialog) {
+      StudentHelpSupportDialog(
+        attendanceState = attendanceState,
+        onDismiss = { showHelpSupportDialog = false },
+      )
     }
   }
 }
@@ -1030,7 +1168,6 @@ private fun ProfileSettingsScreenPreview() {
       onNavigateToReports = {},
       onNavigateToNotifications = {},
       onLogOutClick = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
     )
   }

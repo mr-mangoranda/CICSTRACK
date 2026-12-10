@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -51,7 +52,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
 import com.example.R
+import com.example.data.AttendanceDateUtils
+import com.example.data.AuthenticatedUser
+import com.example.data.StudentAttendanceUiState
+import com.example.data.local.AttendanceStatuses
+import com.example.ui.theme.AttendanceAbsentBadgeBg
+import com.example.ui.theme.AttendanceAbsentBadgeText
+import com.example.ui.theme.AttendancePendingBadgeText
 import com.example.ui.theme.DashboardBg
 import com.example.ui.theme.DashboardBottomNavBorder
 import com.example.ui.theme.DashboardCheckInGreen
@@ -75,19 +84,47 @@ import com.example.ui.theme.PureWhite
  */
 @Composable
 fun StudentDashboardScreen(
+  currentUser: AuthenticatedUser? = null,
+  attendanceState: StudentAttendanceUiState = StudentAttendanceUiState(),
+  unreadNotificationCount: Int = 0,
   onNavigateToAttendance: () -> Unit,
   onNavigateToReports: () -> Unit,
   onNavigateToProfile: () -> Unit,
   onNavigateToOjtProgress: () -> Unit,
   onNavigateToMyCompany: () -> Unit,
   onNavigateToNotifications: () -> Unit,
-  onOpenUnfinishedScreen: (String) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBackClick)
 
   val scrollState = rememberScrollState()
+  val liveDateBanner = remember { AttendanceDateUtils.currentDashboardDateBanner() }
+  val liveGreetingPrefix = remember { AttendanceDateUtils.currentGreetingPrefix() }
+
+  val completedHours = if (attendanceState.studentUserId != 0L) {
+    attendanceState.completedHours
+  } else {
+    currentUser?.completedHours ?: 0
+  }
+  val requiredHours = if (attendanceState.studentUserId != 0L) {
+    attendanceState.requiredHours
+  } else {
+    currentUser?.requiredHours ?: 480
+  }
+  val progressPercent = if (requiredHours > 0) {
+    ((completedHours * 100f) / requiredHours).toInt().coerceIn(0, 100)
+  } else {
+    0
+  }
+  val remainingHours = (requiredHours - completedHours).coerceAtLeast(0)
+  val fillFraction = if (requiredHours > 0) {
+    (completedHours.toFloat() / requiredHours.toFloat()).coerceIn(0.05f, 1f)
+  } else {
+    0.05f
+  }
+  val todayRecord = attendanceState.todayRecord
+  val establishmentName = attendanceState.establishmentName ?: currentUser?.establishmentName
 
   BoxWithConstraints(
     modifier = modifier
@@ -145,21 +182,33 @@ fun StudentDashboardScreen(
             val notificationsTitle = stringResource(id = R.string.cd_notifications)
             Box(
               modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onNavigateToNotifications),
               contentAlignment = Alignment.Center,
             ) {
-              BellVectorIcon(
-                contentDescription = notificationsTitle,
-                modifier = Modifier
-                  .size(22.dp)
-                  .testTag("dashboard_bell_icon"),
-              )
+              Box {
+                BellVectorIcon(
+                  contentDescription = notificationsTitle,
+                  modifier = Modifier
+                    .size(22.dp)
+                    .testTag("dashboard_bell_icon"),
+                )
+                if (unreadNotificationCount > 0) {
+                  Box(
+                    modifier = Modifier
+                      .align(Alignment.TopEnd)
+                      .size(7.dp)
+                      .clip(CircleShape)
+                      .background(OnboardingBrandBlue)
+                      .testTag("dashboard_bell_unread_dot")
+                  )
+                }
+              }
             }
           }
 
-          // 1. Student greeting (width: 342px; minHeight: 46px; gap: 3px)
+          // 1. Student greeting
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -167,7 +216,7 @@ fun StudentDashboardScreen(
             verticalArrangement = Arrangement.spacedBy(3.dp),
           ) {
             Text(
-              text = stringResource(id = R.string.dashboard_greeting_date),
+              text = liveDateBanner,
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
@@ -178,7 +227,7 @@ fun StudentDashboardScreen(
             )
 
             Text(
-              text = stringResource(id = R.string.dashboard_greeting_name),
+              text = "$liveGreetingPrefix, ${currentUser?.firstName ?: "Juan"}",
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -189,7 +238,7 @@ fun StudentDashboardScreen(
             )
           }
 
-          // 2. OJT hours overview (width: 342px; minHeight: 148px; padding: 15px 18px; gap: 8px; background: #09245C; border-radius: 20px)
+          // 2. OJT hours overview
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -212,7 +261,6 @@ fun StudentDashboardScreen(
               color = DashboardProgressLabel,
             )
 
-            // Hours completed row (height: 56px; gap: 8px)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -220,7 +268,7 @@ fun StudentDashboardScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Text(
-                text = stringResource(id = R.string.dashboard_hours_completed),
+                text = completedHours.toString(),
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Bold,
@@ -233,7 +281,7 @@ fun StudentDashboardScreen(
               Spacer(modifier = Modifier.width(8.dp))
 
               Text(
-                text = stringResource(id = R.string.dashboard_hours_total),
+                text = "/ $requiredHours hours",
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.Medium,
@@ -244,7 +292,6 @@ fun StudentDashboardScreen(
               )
             }
 
-            // 25 percent complete progress bar (width: 306px; height: 7px; background: #33518C; border-radius: 4px)
             Box(
               modifier = Modifier
                 .fillMaxWidth()
@@ -254,16 +301,16 @@ fun StudentDashboardScreen(
             ) {
               Box(
                 modifier = Modifier
-                  .fillMaxWidth(0.25f)
+                  .fillMaxWidth(fillFraction)
                   .height(7.dp)
                   .clip(RoundedCornerShape(4.dp))
                   .background(DashboardProgressFill),
               )
             }
 
-            // 25% complete  ·  360 hours to go
+            val pendingSuffix = attendanceState.pendingHoursText?.let { "  ·  $it pending" } ?: ""
             Text(
-              text = stringResource(id = R.string.dashboard_progress_summary),
+              text = "$progressPercent% complete  ·  $remainingHours hours to go$pendingSuffix",
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Medium,
@@ -274,7 +321,40 @@ fun StudentDashboardScreen(
             )
           }
 
-          // 3. Today’s attendance (width: 342px; minHeight: 160px; padding: 15px 18px; gap: 8px; background: #FFFFFF; border-radius: 20px)
+          // 3. Today’s attendance (live Room state)
+          val todayHeading = when {
+            todayRecord == null || todayRecord.timeInMillis == null ->
+              stringResource(id = R.string.dashboard_not_checked_in_title)
+            todayRecord.status == AttendanceStatuses.CHECKED_IN ->
+              stringResource(id = R.string.dashboard_checked_in_title)
+            todayRecord.status == AttendanceStatuses.PRESENT ->
+              stringResource(id = R.string.dashboard_verified_today_title)
+            todayRecord.status == AttendanceStatuses.REJECTED ->
+              stringResource(id = R.string.dashboard_correction_requested_title)
+            else ->
+              stringResource(id = R.string.dashboard_pending_review_title)
+          }
+          val todayClockColor = when {
+            todayRecord == null || todayRecord.timeInMillis == null -> DashboardTextSecondary
+            todayRecord.status == AttendanceStatuses.PENDING -> AttendancePendingBadgeText
+            todayRecord.status == AttendanceStatuses.REJECTED -> AttendanceAbsentBadgeText
+            else -> DashboardCheckInGreen
+          }
+          val todayCtaLabel = when {
+            todayRecord == null || todayRecord.timeInMillis == null ->
+              stringResource(id = R.string.attendance_record_time_in_cta)
+            todayRecord.timeOutMillis == null ->
+              stringResource(id = R.string.attendance_record_time_out_cta)
+            todayRecord.status == AttendanceStatuses.REJECTED ->
+              stringResource(id = R.string.attendance_resubmit_cta)
+            else ->
+              stringResource(id = R.string.dashboard_view_attendance_cta)
+          }
+          val todayTimeInValue = todayRecord?.timeInDisplay ?: "—"
+          val todayLocationValue = todayRecord?.locationLabel?.takeIf { it.isNotBlank() }
+            ?: establishmentName
+            ?: stringResource(id = R.string.dashboard_placement_pending)
+
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -285,7 +365,6 @@ fun StudentDashboardScreen(
               .testTag("dashboard_todays_attendance_card"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            // Attendance heading (height: 22px; gap: 10px)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -293,6 +372,7 @@ fun StudentDashboardScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               GreenClockVectorIcon(
+                color = todayClockColor,
                 contentDescription = stringResource(id = R.string.cd_checked_in_clock),
                 modifier = Modifier.size(22.dp),
               )
@@ -300,7 +380,7 @@ fun StudentDashboardScreen(
               Spacer(modifier = Modifier.width(10.dp))
 
               Text(
-                text = stringResource(id = R.string.dashboard_checked_in_title),
+                text = todayHeading,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -311,7 +391,6 @@ fun StudentDashboardScreen(
               )
             }
 
-            // Time in row (height: 17px; gap: 10px)
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -333,7 +412,7 @@ fun StudentDashboardScreen(
               Spacer(modifier = Modifier.width(10.dp))
 
               Text(
-                text = stringResource(id = R.string.dashboard_time_in_value),
+                text = todayTimeInValue,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -345,7 +424,43 @@ fun StudentDashboardScreen(
               )
             }
 
-            // Location row (height: 17px; gap: 10px)
+            if (todayRecord?.timeOutMillis != null) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 17.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = stringResource(id = R.string.attendance_time_out_label),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                  ),
+                  color = DashboardTextSecondary,
+                  modifier = Modifier.weight(168.3f),
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Text(
+                  text = "${todayRecord.timeOutDisplay} (${todayRecord.durationDisplay})",
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                  ),
+                  color = DashboardTextPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(127.7f),
+                )
+              }
+            }
+
             Row(
               modifier = Modifier
                 .fillMaxWidth()
@@ -367,7 +482,7 @@ fun StudentDashboardScreen(
               Spacer(modifier = Modifier.width(10.dp))
 
               Text(
-                text = stringResource(id = R.string.dashboard_location_value),
+                text = todayLocationValue,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -381,7 +496,40 @@ fun StudentDashboardScreen(
               )
             }
 
-            // View attendance  → button (width: 306px; height: 50px; padding: 15px 16px; background: #E8EFFF; border-radius: 14px)
+            if (todayRecord?.status == AttendanceStatuses.REJECTED && !todayRecord.supervisorNote.isNullOrBlank()) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(10.dp))
+                  .background(AttendanceAbsentBadgeBg)
+                  .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                Text(
+                  text = stringResource(id = R.string.attendance_supervisor_note_label),
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                  ),
+                  color = AttendanceAbsentBadgeText,
+                )
+                Text(
+                  text = todayRecord.supervisorNote,
+                  style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                  ),
+                  color = DashboardTextPrimary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            }
+
             Box(
               modifier = Modifier
                 .fillMaxWidth()
@@ -394,7 +542,7 @@ fun StudentDashboardScreen(
               contentAlignment = Alignment.Center,
             ) {
               Text(
-                text = stringResource(id = R.string.dashboard_view_attendance_cta),
+                text = todayCtaLabel,
                 style = TextStyle(
                   fontFamily = InterFontFamily,
                   fontWeight = FontWeight.SemiBold,
@@ -536,7 +684,8 @@ fun StudentDashboardScreen(
             )
 
             Text(
-              text = stringResource(id = R.string.dashboard_recent_activity_subtitle),
+              text = attendanceState.latestActivityMessage
+                ?: stringResource(id = R.string.dashboard_no_recent_activity),
               style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
@@ -721,6 +870,7 @@ private fun BellVectorIcon(
  */
 @Composable
 private fun GreenClockVectorIcon(
+  color: Color = DashboardCheckInGreen,
   contentDescription: String,
   modifier: Modifier = Modifier,
 ) {
@@ -737,21 +887,19 @@ private fun GreenClockVectorIcon(
       join = StrokeJoin.Round,
     )
 
-    // Circle: left 12.5%, right 12.5%, top 12.5%, bottom 12.5%
     drawCircle(
-      color = DashboardCheckInGreen,
+      color = color,
       radius = w * 0.375f,
       center = Offset(w * 0.5f, h * 0.5f),
       style = stroke,
     )
 
-    // Clock hands: center (50%, 50%), up to (50%, 29.17%) and down-right to (62.5%, 58.33%)
     val handsPath = Path().apply {
       moveTo(w * 0.50f, h * 0.2917f)
       lineTo(w * 0.50f, h * 0.50f)
       lineTo(w * 0.625f, h * 0.5833f)
     }
-    drawPath(path = handsPath, color = DashboardCheckInGreen, style = stroke)
+    drawPath(path = handsPath, color = color, style = stroke)
   }
 }
 
@@ -1018,7 +1166,6 @@ private fun StudentDashboardScreenPreview() {
       onNavigateToOjtProgress = {},
       onNavigateToMyCompany = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
     )
   }
@@ -1035,7 +1182,6 @@ private fun StudentDashboardCompactPreview() {
       onNavigateToOjtProgress = {},
       onNavigateToMyCompany = {},
       onNavigateToNotifications = {},
-      onOpenUnfinishedScreen = {},
       onBackClick = {},
     )
   }
